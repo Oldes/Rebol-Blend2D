@@ -223,8 +223,8 @@ examples: [
 		line-width 3
 		pen red
 		reset-matrix
-		scale 1.5
 		translate 100x100
+		scale 1.5
 		polygon 50x5 62x40 95x40 68x60 80x95 50x74 20x95 32x60 5x40 38x40
 
 		reset-matrix        
@@ -232,13 +232,13 @@ examples: [
 		polygon 50x5 62x40 95x40 68x60 80x95 50x74 20x95 32x60 5x40 38x40
 
 		reset-matrix
-		scale .5
 		translate 100x100
+		scale .5
 		polygon 50x5 62x40 95x40 68x60 80x95 50x74 20x95 32x60 5x40 38x40
 
 		reset-matrix
-		scale .2
 		translate 100x100
+		scale .2
 		polygon 50x5 62x40 95x40 68x60 80x95 50x74 20x95 32x60 5x40 38x40
 
 		reset-matrix
