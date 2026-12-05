@@ -348,6 +348,7 @@ triangle coords
 * `coords` Flexible triangle vertex input (groups of 3 points)
   * `pair! 3 +` Sequential triplets: triangle(p0,p1,p2) repeated
   * `vector!` #(f64!) flattened x1 y1 x2 y2 x3 y3 ... (6 values per triangle)
+  * `block!` Block of 3-pair triplets
 
 ### `point`
 
@@ -367,13 +368,26 @@ point coords
 Draw rectangle (optionally rounded)
 
 ```rebol
-box top-left size [radius-x] [radius-y]
+box top-left bottom-right [radius-x] [radius-y]
+```
+
+* `top-left` `pair!` Top-left corner
+* `bottom-right` `pair!` Bottom-right corner (the corners may be given in any order)
+* `radius-x` *(optional)* `number!` Horizontal corner radius
+* `radius-y` *(optional)* `number!` Vertical corner radius (defaults to radius-x)
+
+### `rect`
+
+Draw rectangle (optionally rounded)
+
+```rebol
+rect top-left size [radius-x] [radius-y]
 ```
 
 * `top-left` `pair!` Top-left corner
 * `size` `pair!` Width/height
-* `radius-x` *(optional)* `integer! decimal!` Horizontal corner radius
-* `radius-y` *(optional)* `integer! decimal!` Vertical corner radius (defaults to radius-x)
+* `radius-x` *(optional)* `number!` Horizontal corner radius
+* `radius-y` *(optional)* `number!` Vertical corner radius (defaults to radius-x)
 
 ### `circle`
 

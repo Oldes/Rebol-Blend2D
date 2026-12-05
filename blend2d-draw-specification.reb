@@ -237,10 +237,18 @@ point: [
 
 box: [
     "Draw rectangle (optionally rounded)"
-    top-left [pair!  "Top-left corner"]
-    size     [pair!  "Width/height"]
-    radius-x [integer! decimal! "Horizontal corner radius" optional]
-    radius-y [integer! decimal! "Vertical corner radius (defaults to radius-x)" optional]
+    top-left     [pair!  "Top-left corner"]
+    bottom-right [pair!  "Bottom-right corner (the corners may be given in any order)"]
+    radius-x     [number! "Horizontal corner radius" optional]
+    radius-y     [number! "Vertical corner radius (defaults to radius-x)" optional]
+]
+
+rect: [
+    "Draw rectangle (optionally rounded)"
+    top-left     [pair!  "Top-left corner"]
+    size         [pair!  "Width/height"]
+    radius-x     [number! "Horizontal corner radius" optional]
+    radius-y     [number! "Vertical corner radius (defaults to radius-x)" optional]
 ]
 
 circle: [

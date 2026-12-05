@@ -295,6 +295,33 @@ group "draw: geometry"
 	]
 ]
 --test-- "round box"  [image? draw 8x8 [fill 255.0.0 box 0x0 8x8 2]]
+;; NOTE: `box` used to take a corner and a size, like `rect` does now.
+--test-- "box takes two corners" [
+	d: draw 16x16 [clear-all pen off fill 255.0.0 box 2x8 6x14]
+	all [(px d 4 11) == 255.0.0  0 == pa d 4 4  0 == pa d 10 11]
+]
+--test-- "box corners in any order" [
+	(draw 16x16 [pen off fill 255.0.0 box 6x14 2x8]) == draw 16x16 [pen off fill 255.0.0 box 2x8 6x14]
+]
+--test-- "rect takes a corner and a size" [
+	d: draw 16x16 [clear-all pen off fill 255.0.0 rect 2x8 4x6]
+	all [(px d 4 11) == 255.0.0  0 == pa d 7 11  0 == pa d 4 15]
+]
+--test-- "rect is box" [
+	all [
+		(draw 16x16 [fill 255.0.0 rect 2x8 4x6]) == draw 16x16 [fill 255.0.0 box 2x8 6x14]
+		(draw 16x16 [fill 255.0.0 rect 2x2 12x12 3]) == draw 16x16 [fill 255.0.0 box 2x2 14x14 3]
+		(draw 16x16 [fill 255.0.0 rect 2x2 12x12 3 5]) == draw 16x16 [fill 255.0.0 box 2x2 14x14 3 5]
+	]
+]
+--test-- "rectangle is not a command" [
+	;; skipped with its arguments
+	d: draw 16x16 [clear-all pen off fill 255.0.0 rectangle 2x8 4x6]
+	0 == pa d 4 11
+]
+--test-- "a box's radius makes it round" [
+	(draw 16x16 [fill 255.0.0 box 2x2 14x14]) <> draw 16x16 [fill 255.0.0 box 2x2 14x14 4]
+]
 --test-- "circle"     [
 	d: draw 8x8 [clear-all fill 255.0.0 circle 4x4 3]
 	all [(px d 4 4) == 255.0.0  0 == pa d 0 0]
@@ -310,6 +337,32 @@ group "draw: geometry"
 --test-- "polygon"    [
 	d: draw 16x16 [clear-all fill 255.0.0 polygon 0x0 16x0 16x16]
 	all [(px d 12 4) == 255.0.0  0 == pa d 2 12]
+]
+--test-- "polygon points as pairs, a block or a vector" [
+	a: draw 16x16 [pen off fill 255.0.0 polygon 2x2 14x2 8x14]
+	b: draw 16x16 [pen off fill 255.0.0 polygon [2x2 14x2 8x14]]
+	c: draw 16x16 [pen off fill 255.0.0 polygon #(f64! [2 2 14 2 8 14])]
+	all [a == b  a == c  (px a 8 6) == 255.0.0]
+]
+--test-- "a polygon vector given at a position" [
+	a: draw 16x16 [pen off fill 255.0.0 polygon 2x2 14x2 8x14]
+	b: draw 16x16 compose [pen off fill 255.0.0 polygon (at #(f64! [99 99 2 2 14 2 8 14]) 3)]
+	a == b
+]
+--test-- "a polygon of two points is stroked" [
+	d: draw 16x16 [clear-all fill 255.0.0 line-width 2 polygon 2x8 14x8]
+	all [0 < pa d 8 8  (px d 8 8) == 0.0.0  0 == pa d 8 4]
+]
+--test-- "triangle vertices as pairs, a block or a vector" [
+	a: draw 16x16 [pen off fill 255.0.0 triangle 2x2 14x2 8x14]
+	b: draw 16x16 [pen off fill 255.0.0 triangle [2x2 14x2 8x14]]
+	c: draw 16x16 [pen off fill 255.0.0 triangle #(f64! [2 2 14 2 8 14])]
+	all [a == b  a == c  (px a 8 6) == 255.0.0]
+]
+--test-- "several triangles from a block" [
+	a: draw 16x16 [pen off fill 255.0.0 triangle 0x0 8x0 0x8  16x16 8x16 16x8]
+	b: draw 16x16 [pen off fill 255.0.0 triangle [0x0 8x0 0x8  16x16 8x16 16x8]]
+	a == b
 ]
 --test-- "point and point-size" [
 	d: draw 16x16 [clear-all fill 255.0.0 point-size 8 point 8x8]
@@ -781,7 +834,7 @@ group "draw: blocks and set-words between commands"
 	== draw 16x16 [fill 255.0.0 box 0x0 8x8 box 8x8 8x8]
 ]
 --test-- "a block does not isolate the state" [
-	d: draw 16x16 [[fill 255.0.0] box 4x4 8x8]
+	d: draw 16x16 [[fill 255.0.0] box 4x4 12x12]
 	is? (px d 8 8) 255.0.0
 ]
 --test-- "nested and empty blocks" [

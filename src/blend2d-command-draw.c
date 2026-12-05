@@ -662,23 +662,9 @@ COMMAND cmd_blend2d_draw(RXIFRM *frm, void *reb_ctx) {
 
 
 		case W_BLEND2D_CMD_POLYGON:
-
-			RESOLVE_PAIR_ARG(0, 0)
-			bl_path_move_to(&path, doubles[0], doubles[1]);
-			count = 0; i = 0;
-			while (RXT_PAIR == RL_GET_VALUE(cmds, index, &arg[0])) {
-				index++;
-				count++;
-				doubles[i++] = arg[0].pair.x;
-				doubles[i++] = arg[0].pair.y;
-				if (i >= DOUBLE_BUFFER_SIZE) {
-					// the buffer could be extended here; processing in
-					// batches instead keeps the memory use flat.
-					bl_path_poly_to(&path, (BLPoint*)doubles, count);
-					count = 0; i = 0;
-				}
-			}
-			if (count > 0) bl_path_poly_to(&path, (BLPoint*)doubles, count);
+			// NOTE: the points used to be taken only as pairs.
+			bl_path_reset(&path);
+			if (!points_to_path(&path, cmds, &index)) goto error;
 			bl_path_close(&path);
 
 			DRAW_GEOMETRY(ctx, BL_GEOMETRY_TYPE_PATH, &path)
@@ -694,26 +680,28 @@ COMMAND cmd_blend2d_draw(RXIFRM *frm, void *reb_ctx) {
 
 
 		case W_BLEND2D_CMD_BOX:
+		case W_BLEND2D_CMD_RECT:
 
 			RESOLVE_PAIR_ARG(0, 0) // top-left
-			RESOLVE_PAIR_ARG(1, 2) // size (Blend2D's RECTD is x, y, w, h)
-			type = RL_GET_VALUE_RESOLVED(cmds, index, &arg[2]);
-			if (type == RXT_DECIMAL || type == RXT_INTEGER) {
-				index++;
+			RESOLVE_PAIR_ARG(1, 2) // box: the other corner, rect: the size
+			// Blend2D's RECTD is x, y, w, h.
+			// NOTE: `box` used to take a size, like `rect` does now.
+			if (cmd == W_BLEND2D_CMD_BOX) {
+				doubles[2] -= doubles[0];
+				doubles[3] -= doubles[1];
+			}
+			// the corners may be given in any order
+			if (doubles[2] < 0) { doubles[0] += doubles[2]; doubles[2] = -doubles[2]; }
+			if (doubles[3] < 0) { doubles[1] += doubles[3]; doubles[3] = -doubles[3]; }
+			RESOLVE_NUMBER_ARG_OPTIONAL(2, 4) // corner radius
+			if (type) {
 				mode = BL_GEOMETRY_TYPE_ROUND_RECT;
-				doubles[4] = (type == RXT_DECIMAL) ? arg[2].dec64 : (double)arg[2].int64;
-				type = RL_GET_VALUE_RESOLVED(cmds, index, &arg[3]);
-				if (type == RXT_DECIMAL || type == RXT_INTEGER) {
-					index++;
-					doubles[5] = (type == RXT_DECIMAL) ? arg[3].dec64 : (double)arg[3].int64;
-				}
-				else {
-					doubles[5] = doubles[4];
-				}
-			} else {
+				doubles[5] = doubles[4];
+				RESOLVE_NUMBER_ARG_OPTIONAL(3, 5) // vertical corner radius
+			}
+			else {
 				mode = BL_GEOMETRY_TYPE_RECTD;
 			}
-			debug_print("box type: %u size: %f %f %f %f radius: %f %f\n", mode, doubles[0], doubles[1], doubles[2], doubles[3], doubles[4], doubles[5]);
 			DRAW_GEOMETRY(ctx, mode, doubles);
 			break;
 

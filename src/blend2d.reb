@@ -84,7 +84,8 @@ words: [
 
 		polygon
 		shape
-		box
+		box       ; two corners
+		rect      ; a corner and a size
 		circle
 		ellipse
 		arc
