@@ -335,7 +335,10 @@ Draw closed polygon from sequence of points
 polygon coords
 ```
 
-* `coords` `pair! +` Individual pair coordinates
+* `coords` Flexible coordinate input supporting multiple points
+  * `pair! +` Individual pair coordinates (fewer than 3 are only stroked)
+  * `vector!` #(f64!) x/y coordinates (2 values per point)
+  * `block!` Block of pair coordinates
 
 ### `triangle`
 

@@ -150,6 +150,56 @@ static REBOOL line_cap(REBSER *cmds, REBCNT *index, REBINT *cap) {
 }
 
 
+// Adds the points at *index to `path` as a polyline: pairs inline, a block of
+// pairs or an #(f64!) vector of x y values. FALSE when there is not even one
+// point (nothing is consumed then).
+static REBOOL points_to_path(BLPathCore *path, REBSER *cmds, REBCNT *index) {
+	RXIARG a;
+	REBCNT type = RL_GET_VALUE_RESOLVED(cmds, *index, &a);
+
+	if (type == RXT_PAIR) {
+		bl_path_move_to(path, a.pair.x, a.pair.y);
+		(*index)++;
+		while (RXT_PAIR == RL_GET_VALUE(cmds, *index, &a)) {
+			bl_path_line_to(path, a.pair.x, a.pair.y);
+			(*index)++;
+		}
+		return TRUE;
+	}
+	if (type == RXT_BLOCK) {
+		REBSER *blk = (REBSER*)a.series;
+		REBCNT  ind = a.index;
+		if (RXT_PAIR != RL_GET_VALUE(blk, ind, &a)) return FALSE;
+		bl_path_move_to(path, a.pair.x, a.pair.y);
+		while (RXT_PAIR == RL_GET_VALUE(blk, ++ind, &a)) {
+			bl_path_line_to(path, a.pair.x, a.pair.y);
+		}
+		(*index)++;
+		return TRUE;
+	}
+	if (type == RXT_VECTOR) {
+		REBSER *vect = (REBSER*)a.vector.series;
+		REBCNT  ind  = a.vector.index;
+		REBCNT  num;
+		REBDEC *data;
+		if (!RXI_VECTOR_FLOAT(a.vector.info) || RXI_VECTOR_BITS(a.vector.info) != 64) return FALSE;
+		// the position may be past the tail (a vector shortened after it was
+		// taken) - never subtract it blindly
+		num = (ind < SERIES_TAIL(vect) ? SERIES_TAIL(vect) - ind : 0) >> 1; // 2 values per point
+		if (num == 0) return FALSE;
+		data = (REBDEC*)SERIES_DATA(vect) + ind;
+		bl_path_move_to(path, data[0], data[1]);
+		while (--num > 0) {
+			data += 2;
+			bl_path_line_to(path, data[0], data[1]);
+		}
+		(*index)++;
+		return TRUE;
+	}
+	return FALSE;
+}
+
+
 //== gradients ================================================================
 
 // A number at `index` (integer!, decimal! or percent!), resolved.
@@ -340,7 +390,7 @@ COMMAND cmd_blend2d_draw(RXIFRM *frm, void *reb_ctx) {
 	REBINT  w, h;
 	REBSER *reb_img;
 	REBSER *cmds;
-	REBCNT  index, cmd_pos = 0, cmd = 0, type, mode, count, i;
+	REBCNT  index, cmd_pos = 0, cmd = 0, type, mode, i;
 	REBCNT  err = BL_SUCCESS;
 	REBI64  cap;
 	// Shapes are stroked by default (black, 1 wide - Blend2D's defaults), like
@@ -666,7 +716,6 @@ COMMAND cmd_blend2d_draw(RXIFRM *frm, void *reb_ctx) {
 			bl_path_reset(&path);
 			if (!points_to_path(&path, cmds, &index)) goto error;
 			bl_path_close(&path);
-
 			DRAW_GEOMETRY(ctx, BL_GEOMETRY_TYPE_PATH, &path)
 			bl_path_reset(&path);
 			break;
@@ -815,6 +864,21 @@ COMMAND cmd_blend2d_draw(RXIFRM *frm, void *reb_ctx) {
 				while (num-- > 0) {
 					DRAW_GEOMETRY(ctx, BL_GEOMETRY_TYPE_TRIANGLE, data);
 					data += 6;
+				}
+			}
+			else if (RXT_BLOCK == type) {
+				// NOTE: a block of triplets used to be refused.
+				REBSER *blk = (REBSER*)arg[0].series;
+				REBCNT  ind = arg[0].index;
+				while (FETCH_3_PAIRS(blk, ind, arg[0], arg[1], arg[2])) {
+					doubles[0] = arg[0].pair.x;
+					doubles[1] = arg[0].pair.y;
+					doubles[2] = arg[1].pair.x;
+					doubles[3] = arg[1].pair.y;
+					doubles[4] = arg[2].pair.x;
+					doubles[5] = arg[2].pair.y;
+					DRAW_GEOMETRY(ctx, BL_GEOMETRY_TYPE_TRIANGLE, doubles);
+					ind += 3;
 				}
 			}
 			else goto error;
