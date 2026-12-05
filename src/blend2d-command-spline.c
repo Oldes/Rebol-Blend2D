@@ -28,6 +28,11 @@
 #include "blend2d-command.h"
 #include "blend2d-spline.h"
 
+static const B2D_KEYWORD kw_closed[] = {
+	{W_BLEND2D_ARG_CLOSED, 1},
+	{0, 0}
+};
+
 // Points collected without touching the heap.
 #define SPLINE_STACK_POINTS 64
 
@@ -78,7 +83,8 @@ REBOOL b2d_spline_command(BLPathCore *path, REBSER *cmds, REBCNT *index_io)
 	SPLINE_POINTS pts;
 	RXIARG arg[ARG_BUFFER_SIZE];
 	REBCNT index = *index_io;
-	REBCNT type, cmd = 0;
+	REBCNT type;
+	REBINT kw;
 	REBOOL closed = FALSE;
 	REBOOL ok = FALSE;
 
@@ -88,7 +94,7 @@ REBOOL b2d_spline_command(BLPathCore *path, REBSER *cmds, REBCNT *index_io)
 	RESOLVE_INT_ARG_OPTIONAL(0);
 
 	// Rebol2 writes `closed` before the points...
-	OPT_WORD_FLAG(closed, W_BLEND2D_ARG_CLOSED);
+	if (b2d_fetch_keyword(cmds, &index, kw_closed, &kw)) closed = TRUE;
 
 	type = RL_GET_VALUE_RESOLVED(cmds, index, &arg[0]);
 	if (RXT_VECTOR == type) {
@@ -122,7 +128,7 @@ REBOOL b2d_spline_command(BLPathCore *path, REBSER *cmds, REBCNT *index_io)
 	}
 
 	// ...Red writes it after them.
-	OPT_WORD_FLAG(closed, W_BLEND2D_ARG_CLOSED);
+	if (b2d_fetch_keyword(cmds, &index, kw_closed, &kw)) closed = TRUE;
 
 	if (pts.count == 0) goto error;
 

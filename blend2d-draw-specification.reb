@@ -6,9 +6,14 @@ Rebol [
 ;; An invalid command (an unknown word, or arguments which do not fit) is
 ;; skipped, and the evaluation goes on at the next word which names a command.
 
-;; A keyword argument (written here as 'word) is a word, recognized before it
-;; would be evaluated. Where noted, a lit-word or an integer (the value of the
-;; Blend2D enumeration) is taken as well.
+;; A keyword argument (written here as 'word) is a word or a lit-word: `pie`
+;; and `'pie` are the same. It is recognized before it would be evaluated, so
+;; a native or a variable named the same does not hide it. A word whose value
+;; is a keyword is also taken as that keyword; a get-word is always just its
+;; value. Where noted, an integer (the value of the Blend2D enumeration) is
+;; taken as well. A word which is not a keyword valid at that position makes
+;; the command skipped, or is left for what follows when the keyword is
+;; optional.
 
 ;; Nothing is filled or stroked until a fill or a pen is set.
 
@@ -26,7 +31,7 @@ fill-pen: [
                 handle! "Image made by `image`"
             ]
             extend [
-                "What is beyond the image's edges; also as a lit-word, or an integer (BLExtendMode)"
+                "What is beyond the image's edges; also an integer (BLExtendMode)"
                 'pad           "Beyond the edges are the edge pixels"
                 'tile          "Repeated (default)"
                 'flip          "Mirrored"
@@ -41,7 +46,7 @@ fill-pen: [
         ]
         [
             "Gradient"
-            type   ['linear 'radial 'conical "Gradient type (a word which has no value)"]
+            type   ['linear 'radial 'conical "Gradient type"]
             colors [tuple! number! + "Inline color and its offset (0.0-1.0) pairs" optional]
             start  [pair!   "Start point ('linear), center ('radial, 'conical)"]
             end    [pair!   "End point ('linear only)"]
@@ -81,7 +86,6 @@ line-width: [
 line-join: [
     "Set line join style for subsequent stroking"
     mode [
-        "Also as lit-words"
         'miter        "Sharp corners, clipped beyond the miter limit"
         'miter 'bevel "Sharp corners, beveled beyond the miter limit"
         'miter 'round "Sharp corners, rounded beyond the miter limit"
@@ -116,7 +120,7 @@ blend:
 composite: [
     "Set Porter-Duff/SVG compositing mode for subsequent drawing"
     mode [
-        "Also as a lit-word, or an integer (BLCompOp)"
+        "Also an integer (BLCompOp)"
         'source-over      "Source over destination (SrcOver)"
         'source-copy      "Source only (Src)"
         'source-in        "Source clipped by destination (SrcIn)"

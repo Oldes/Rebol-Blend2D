@@ -8,6 +8,11 @@ Rebol [
 ;; An invalid command (an unknown word, or arguments which do not fit) is
 ;; skipped, and the evaluation goes on at the next word which names a command.
 
+;; A /flag is optional, like a function refinement: any of them, in any order.
+;; In the block it is written as a word or a lit-word (`sweep` or `'sweep`), or
+;; as a word whose value is one; a native or a variable named the same does
+;; not hide it.
+
 ;; The smooth curves (curv, qcurv) take their first control point from the
 ;; previous curve, reflected; with no curve before, it is the current point.
 
@@ -33,8 +38,8 @@ arc: [
     rx [number! "X-axis radius"]
     ry [number! "Y-axis radius"]
     rotation [number! "Ellipse rotation angle in degrees"]
-    sweep ['sweep "Use positive sweep direction" optional]
-    large ['large "Use large-arc (>180°) instead of small-arc (after 'sweep, when both are used)" optional]
+    /sweep "Use positive sweep direction"
+    /large "Use large-arc (>180°) instead of small-arc"
 ]
 curve: [
     "Add one or more cubic Bézier segments"

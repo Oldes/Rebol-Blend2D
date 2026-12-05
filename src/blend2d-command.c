@@ -41,30 +41,35 @@ REBOOL fetch_word(REBSER *cmds, REBCNT index, u32 *words, REBCNT *cmd) {
 }
 
 
-// Converts an argument word - or a plain integer - into a Blend2D enumeration
-// value. `start` is the W_BLEND2D_ARG_* value the enumeration begins at.
-//
-// NOTE: unlike the previous implementation, a value which is neither a word of
-// the `arg` list nor an integer is now rejected instead of being reported as
-// the enumeration's maximum. That old result made callers consume a value
-// which was not theirs (a pair following `fill`, say).
-REBOOL fetch_mode(REBSER *cmds, REBCNT index, REBCNT *result, REBCNT start, REBCNT max) {
+static REBOOL b2d_find_keyword(u32 sym, const B2D_KEYWORD *table, REBINT *value) {
+	REBCNT word = RL_FIND_WORD(Blend2d_arg_words, sym);
+	if (word == 0) return FALSE;
+	for (; table->word != 0; table++) {
+		if (table->word == word) {
+			*value = table->value;
+			return TRUE;
+		}
+	}
+	return FALSE;
+}
+
+// A keyword is a word or a lit-word, recognized BEFORE it would be
+// evaluated - so a native (`round`) or a variable (`linear`) named the same
+// does not hide it. Failing that, a word whose value is a keyword is taken
+// as that keyword. A get-word is always just its value, so it is left to the
+// caller. Only a keyword of the given table is consumed.
+REBOOL b2d_fetch_keyword(REBSER *cmds, REBCNT *index, const B2D_KEYWORD *table, REBINT *value) {
 	RXIARG arg;
-	REBINT wrd;
-	REBCNT type = RL_GET_VALUE(cmds, index, &arg);
+	REBCNT type = RL_GET_VALUE(cmds, *index, &arg);
 
-	if (RXT_WORD == type || RXT_LIT_WORD == type) {
-		REBCNT found = RL_FIND_WORD(Blend2d_arg_words, arg.int32a);
-		if (found == 0) return FALSE; // not one of our argument words
-		wrd = (REBINT)found - (REBINT)start;
+	if (type != RXT_WORD && type != RXT_LIT_WORD) return FALSE;
+	if (!b2d_find_keyword((u32)arg.int32a, table, value)) {
+		if (type != RXT_WORD) return FALSE;
+		type = RL_GET_VALUE_RESOLVED(cmds, *index, &arg);
+		if (type != RXT_WORD && type != RXT_LIT_WORD) return FALSE;
+		if (!b2d_find_keyword((u32)arg.int32a, table, value)) return FALSE;
 	}
-	else if (RXT_INTEGER == type) {
-		wrd = (REBINT)arg.int64;
-	}
-	else return FALSE;
-
-	if (wrd < 0 || wrd > (REBINT)max) return FALSE;
-	result[0] = (REBCNT)wrd;
+	(*index)++;
 	return TRUE;
 }
 

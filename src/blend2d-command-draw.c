@@ -21,6 +21,93 @@ static const REBYTE *ERR_CONTEXT = (const REBYTE*)"Blend2D failed to initialize 
 static const REBYTE *ERR_DRAW    = (const REBYTE*)"Blend2D draw failed!";
 
 
+//== keyword arguments ========================================================
+// Each table lists the keywords valid at one position (see b2d_fetch_keyword).
+
+// Beyond the edges of an image fill or pen
+static const B2D_KEYWORD kw_extend[] = {
+	{W_BLEND2D_ARG_PAD,           BL_EXTEND_MODE_PAD},
+	{W_BLEND2D_ARG_TILE,          BL_EXTEND_MODE_REPEAT},
+	{W_BLEND2D_ARG_FLIP,          BL_EXTEND_MODE_REFLECT},
+	{W_BLEND2D_ARG_TILE_Y,        BL_EXTEND_MODE_PAD_X_REPEAT_Y},
+	{W_BLEND2D_ARG_FLIP_Y,        BL_EXTEND_MODE_PAD_X_REFLECT_Y},
+	{W_BLEND2D_ARG_TILE_X,        BL_EXTEND_MODE_REPEAT_X_PAD_Y},
+	{W_BLEND2D_ARG_TILE_X_FLIP_Y, BL_EXTEND_MODE_REPEAT_X_REFLECT_Y},
+	{W_BLEND2D_ARG_FLIP_X,        BL_EXTEND_MODE_REFLECT_X_PAD_Y},
+	{W_BLEND2D_ARG_FLIP_X_TILE_Y, BL_EXTEND_MODE_REFLECT_X_REPEAT_Y},
+	{0, 0}
+};
+static const B2D_KEYWORD kw_gradient[] = {
+	{W_BLEND2D_ARG_LINEAR,  BL_GRADIENT_TYPE_LINEAR},
+	{W_BLEND2D_ARG_RADIAL,  BL_GRADIENT_TYPE_RADIAL},
+	{W_BLEND2D_ARG_CONICAL, BL_GRADIENT_TYPE_CONIC},
+	{0, 0}
+};
+static const B2D_KEYWORD kw_line_join[] = {
+	{W_BLEND2D_ARG_MITER, BL_STROKE_JOIN_MITER_CLIP},
+	{W_BLEND2D_ARG_BEVEL, BL_STROKE_JOIN_BEVEL},
+	{W_BLEND2D_ARG_ROUND, BL_STROKE_JOIN_ROUND},
+	{0, 0}
+};
+static const B2D_KEYWORD kw_miter_fallback[] = {
+	{W_BLEND2D_ARG_BEVEL, BL_STROKE_JOIN_MITER_BEVEL},
+	{W_BLEND2D_ARG_ROUND, BL_STROKE_JOIN_MITER_ROUND},
+	{0, 0}
+};
+static const B2D_KEYWORD kw_blend[] = {
+	{W_BLEND2D_ARG_SOURCE_OVER,      BL_COMP_OP_SRC_OVER},
+	{W_BLEND2D_ARG_SOURCE_COPY,      BL_COMP_OP_SRC_COPY},
+	{W_BLEND2D_ARG_SOURCE_IN,        BL_COMP_OP_SRC_IN},
+	{W_BLEND2D_ARG_SOURCE_OUT,       BL_COMP_OP_SRC_OUT},
+	{W_BLEND2D_ARG_SOURCE_ATOP,      BL_COMP_OP_SRC_ATOP},
+	{W_BLEND2D_ARG_DESTINATION_OVER, BL_COMP_OP_DST_OVER},
+	{W_BLEND2D_ARG_DESTINATION_COPY, BL_COMP_OP_DST_COPY},
+	{W_BLEND2D_ARG_DESTINATION_IN,   BL_COMP_OP_DST_IN},
+	{W_BLEND2D_ARG_DESTINATION_OUT,  BL_COMP_OP_DST_OUT},
+	{W_BLEND2D_ARG_DESTINATION_ATOP, BL_COMP_OP_DST_ATOP},
+	{W_BLEND2D_ARG_XOR,              BL_COMP_OP_XOR},
+	{W_BLEND2D_ARG_CLEAR,            BL_COMP_OP_CLEAR},
+	{W_BLEND2D_ARG_PLUS,             BL_COMP_OP_PLUS},
+	{W_BLEND2D_ARG_MINUS,            BL_COMP_OP_MINUS},
+	{W_BLEND2D_ARG_MODULATE,         BL_COMP_OP_MODULATE},
+	{W_BLEND2D_ARG_MULTIPLY,         BL_COMP_OP_MULTIPLY},
+	{W_BLEND2D_ARG_SCREEN,           BL_COMP_OP_SCREEN},
+	{W_BLEND2D_ARG_OVERLAY,          BL_COMP_OP_OVERLAY},
+	{W_BLEND2D_ARG_DARKEN,           BL_COMP_OP_DARKEN},
+	{W_BLEND2D_ARG_LIGHTEN,          BL_COMP_OP_LIGHTEN},
+	{W_BLEND2D_ARG_COLOR_DODGE,      BL_COMP_OP_COLOR_DODGE},
+	{W_BLEND2D_ARG_COLOR_BURN,       BL_COMP_OP_COLOR_BURN},
+	{W_BLEND2D_ARG_LINEAR_BURN,      BL_COMP_OP_LINEAR_BURN},
+	{W_BLEND2D_ARG_LINEAR_LIGHT,     BL_COMP_OP_LINEAR_LIGHT},
+	{W_BLEND2D_ARG_PIN_LIGHT,        BL_COMP_OP_PIN_LIGHT},
+	{W_BLEND2D_ARG_HARD_LIGHT,       BL_COMP_OP_HARD_LIGHT},
+	{W_BLEND2D_ARG_SOFT_LIGHT,       BL_COMP_OP_SOFT_LIGHT},
+	{W_BLEND2D_ARG_DIFFERENCE,       BL_COMP_OP_DIFFERENCE},
+	{W_BLEND2D_ARG_EXCLUSION,        BL_COMP_OP_EXCLUSION},
+	{0, 0}
+};
+static const B2D_KEYWORD kw_arc[] = {
+	{W_BLEND2D_ARG_PIE,    BL_GEOMETRY_TYPE_PIE},
+	{W_BLEND2D_ARG_CLOSED, BL_GEOMETRY_TYPE_PIE},
+	{W_BLEND2D_ARG_CHORD,  BL_GEOMETRY_TYPE_CHORD},
+	{0, 0}
+};
+
+// The optional extend mode after an image fill or pen: a keyword, or an
+// integer (BLExtendMode). Repeated when there is none.
+static REBCNT b2d_extend_mode(REBSER *cmds, REBCNT *index) {
+	RXIARG arg;
+	REBINT kw;
+	if (b2d_fetch_keyword(cmds, index, kw_extend, &kw)) return (REBCNT)kw;
+	if (RXT_INTEGER == RL_GET_VALUE(cmds, *index, &arg)
+		&& arg.int64 >= 0 && arg.int64 <= BL_EXTEND_MODE_MAX_VALUE) {
+		(*index)++;
+		return (REBCNT)arg.int64;
+	}
+	return BL_EXTEND_MODE_REPEAT;
+}
+
+
 // The first argument is either an image! to draw into, or a pair! - the size
 // of a new image. Either way the frame's first slot is left holding the image
 // which the command returns.
@@ -79,6 +166,7 @@ COMMAND cmd_blend2d_draw(RXIFRM *frm, void *reb_ctx) {
 	REBCNT  err = BL_SUCCESS;
 	REBI64  cap;
 	REBOOL  has_fill = FALSE, has_stroke = FALSE;
+	REBINT  kw; // a keyword's value
 	REBDEC  offset, sz, width;
 	REBDEC  font_size = 10.0;
 	REBDEC  point[4] = { 0, 0, 1.0, 1.0 }; // default size of the point is 2px
@@ -131,38 +219,9 @@ COMMAND cmd_blend2d_draw(RXIFRM *frm, void *reb_ctx) {
 		case W_BLEND2D_CMD_FILL:
 		case W_BLEND2D_CMD_FILL_PEN:
 
-			RESOLVE_ARG(0)
-			if (RXT_TUPLE == type) {
-				bl_context_set_fill_style_rgba32(&ctx, TUPLE_TO_COLOR(arg[0]));
-				has_fill = TRUE;
-			}
-			else if (type == RXT_LOGIC) {
-				if (!arg[0].int32a) has_fill = FALSE;
-			}
-			else if (type == RXT_HANDLE) {
-				if (!VAL_IS_HANDLE(arg[0], Handle_BLImage)) goto error;
-				current_img = (BLImageCore*)arg[0].handle.hob->data;
-				goto pattern_mode;
-			}
-			else if (type == RXT_IMAGE) {
-				bl_image_reset(&img_pattern);
-				r = bl_image_create_from_data(&img_pattern, arg[0].width, arg[0].height, BL_FORMAT_PRGB32,
-					SERIES_DATA((REBSER*)arg[0].image), (intptr_t)arg[0].width * 4, BL_DATA_ACCESS_READ, NULL, NULL);
-				if (r != BL_SUCCESS) goto error;
-				current_img = &img_pattern;
-			pattern_mode:
-				if (fetch_mode(cmds, index, &mode, W_BLEND2D_ARG_PAD, BL_EXTEND_MODE_MAX_VALUE)) {
-					index++;
-				} else {
-					mode = BL_EXTEND_MODE_REPEAT;
-				}
-				bl_pattern_init_as(&pattern, current_img, NULL, mode, NULL);
-				bl_context_set_fill_style(&ctx, &pattern);
-				has_fill = TRUE;
-				bl_pattern_reset(&pattern);
-			}
-			else if (RXT_UNSET == type && fetch_mode(cmds, index - 1, &mode, W_BLEND2D_ARG_LINEAR, BL_GRADIENT_TYPE_MAX_VALUE)) {
+			if (b2d_fetch_keyword(cmds, &index, kw_gradient, &kw)) {
 				// gradient fill
+				mode = (REBCNT)kw;
 				bl_gradient_init(&gradient);
 				bl_gradient_create(&gradient, mode, doubles, 0, NULL, 0, NULL);
 
@@ -194,6 +253,34 @@ COMMAND cmd_blend2d_draw(RXIFRM *frm, void *reb_ctx) {
 				bl_context_set_fill_style(&ctx, &gradient);
 				has_fill = TRUE;
 				bl_gradient_reset(&gradient);
+				break;
+			}
+
+			RESOLVE_ARG(0)
+			if (RXT_TUPLE == type) {
+				bl_context_set_fill_style_rgba32(&ctx, TUPLE_TO_COLOR(arg[0]));
+				has_fill = TRUE;
+			}
+			else if (type == RXT_LOGIC) {
+				if (!arg[0].int32a) has_fill = FALSE;
+			}
+			else if (type == RXT_HANDLE) {
+				if (!VAL_IS_HANDLE(arg[0], Handle_BLImage)) goto error;
+				current_img = (BLImageCore*)arg[0].handle.hob->data;
+				goto pattern_mode;
+			}
+			else if (type == RXT_IMAGE) {
+				bl_image_reset(&img_pattern);
+				r = bl_image_create_from_data(&img_pattern, arg[0].width, arg[0].height, BL_FORMAT_PRGB32,
+					SERIES_DATA((REBSER*)arg[0].image), (intptr_t)arg[0].width * 4, BL_DATA_ACCESS_READ, NULL, NULL);
+				if (r != BL_SUCCESS) goto error;
+				current_img = &img_pattern;
+			pattern_mode:
+				mode = b2d_extend_mode(cmds, &index);
+				bl_pattern_init_as(&pattern, current_img, NULL, mode, NULL);
+				bl_context_set_fill_style(&ctx, &pattern);
+				has_fill = TRUE;
+				bl_pattern_reset(&pattern);
 			}
 			else goto error;
 			break;
@@ -226,11 +313,7 @@ COMMAND cmd_blend2d_draw(RXIFRM *frm, void *reb_ctx) {
 				}
 				current_img = &img_pattern;
 			stroke_pattern_mode:
-				if (fetch_mode(cmds, index, &mode, W_BLEND2D_ARG_PAD, BL_EXTEND_MODE_MAX_VALUE)) {
-					index++;
-				} else {
-					mode = BL_EXTEND_MODE_REPEAT;
-				}
+				mode = b2d_extend_mode(cmds, &index);
 				bl_pattern_init_as(&pattern, current_img, NULL, mode, NULL);
 				// NOTE: this used to set the FILL style, so a pattern pen
 				// silently replaced the fill and never stroked anything.
@@ -328,24 +411,21 @@ COMMAND cmd_blend2d_draw(RXIFRM *frm, void *reb_ctx) {
 
 
 		case W_BLEND2D_CMD_LINE_JOIN:
-			if (fetch_mode(cmds, index, &mode, W_BLEND2D_ARG_MITER, 3)) {
-				index++;
-				switch (mode) {
-				case  0: // miter, check for the bevel or round variant
-					if (fetch_mode(cmds, index, &mode, W_BLEND2D_ARG_BEVEL, 2)) {
-						index++;
-						type = mode + 1; // BL_STROKE_JOIN_MITER_BEVEL or BL_STROKE_JOIN_MITER_ROUND
-					}
-					else {
-						type = BL_STROKE_JOIN_MITER_CLIP;
-					}
-					break;
-				case  1: type = BL_STROKE_JOIN_BEVEL; break;
-				default: type = BL_STROKE_JOIN_ROUND;
+			if (b2d_fetch_keyword(cmds, &index, kw_line_join, &kw)) {
+				// `miter bevel` and `miter round`: what a miter beyond the
+				// limit becomes; a plain miter is clipped at the limit
+				if (kw == BL_STROKE_JOIN_MITER_CLIP) b2d_fetch_keyword(cmds, &index, kw_miter_fallback, &kw);
+			}
+			else {
+				RESOLVE_INT_ARG(0);
+				switch (arg[0].int64) {
+				case 0:  kw = BL_STROKE_JOIN_MITER_CLIP; break;
+				case 1:  kw = BL_STROKE_JOIN_BEVEL;      break;
+				case 2:  kw = BL_STROKE_JOIN_ROUND;      break;
+				default: goto error;
 				}
 			}
-			else goto error;
-			bl_context_set_stroke_join(&ctx, type);
+			bl_context_set_stroke_join(&ctx, (BLStrokeJoin)kw);
 			break;
 
 
@@ -573,13 +653,9 @@ COMMAND cmd_blend2d_draw(RXIFRM *frm, void *reb_ctx) {
 			TO_RADIANS(doubles[5]);
 
 			// arc, pie or chord?
-			if (fetch_word(cmds, index, Blend2d_arg_words, &cmd) && cmd >= W_BLEND2D_ARG_PIE && cmd <= W_BLEND2D_ARG_CHORD) {
-				index++;
-				type = (cmd == W_BLEND2D_ARG_CHORD) ? BL_GEOMETRY_TYPE_CHORD : BL_GEOMETRY_TYPE_PIE;
-			}
-			else {
-				type = BL_GEOMETRY_TYPE_ARC;
-			}
+			// Only a word which IS a type is consumed - any other word belongs
+			// to what follows.
+			type = b2d_fetch_keyword(cmds, &index, kw_arc, &kw) ? (REBCNT)kw : BL_GEOMETRY_TYPE_ARC;
 			DRAW_GEOMETRY(ctx, type, doubles);
 			break;
 
@@ -740,10 +816,13 @@ COMMAND cmd_blend2d_draw(RXIFRM *frm, void *reb_ctx) {
 
 		case W_BLEND2D_CMD_BLEND:
 		case W_BLEND2D_CMD_COMPOSITE:
-			type = RL_GET_VALUE_RESOLVED(cmds, index++, &arg[0]);
-			if (fetch_mode(cmds, index - 1, &mode, W_BLEND2D_ARG_SOURCE_OVER, BL_COMP_OP_MAX_VALUE)) {
-				debug_print("mode: %i\n", mode);
-				bl_context_set_comp_op(&ctx, mode);
+			if (b2d_fetch_keyword(cmds, &index, kw_blend, &kw)) {
+				bl_context_set_comp_op(&ctx, (BLCompOp)kw);
+				break;
+			}
+			RESOLVE_ARG(0)
+			if (type == RXT_INTEGER && arg[0].int64 >= 0 && arg[0].int64 <= BL_COMP_OP_MAX_VALUE) {
+				bl_context_set_comp_op(&ctx, (BLCompOp)arg[0].int64);
 			}
 			else if (RXT_NONE == type || (RXT_LOGIC == type && !arg[0].int32a)) { // blend none or blend off
 				bl_context_set_comp_op(&ctx, BL_COMP_OP_SRC_OVER);

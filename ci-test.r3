@@ -395,6 +395,117 @@ group "draw: styles"
 
 
 ;;=============================================================================
+group "draw: keyword arguments"
+;;=============================================================================
+;; A keyword argument is a word or a lit-word, recognized before it would be
+;; evaluated, so a native (`round`) or a variable (`linear`) named the same
+;; does not hide it. A word whose value is a keyword works too, and a
+;; get-word always means the value.
+;; NOTE: a gradient type used to be recognized only as a word which had no
+;; value, the arc types only as words, and any word of the `line-join` range
+;; was taken (`pie` meant `round`).
+
+grad: func [type] [draw 16x4 compose [fill (type) 255.0.0 0 0.0.255 1 0x0 16x0 fill-all]]
+--test-- "a gradient type as a lit-word" [(grad 'linear) == grad to lit-word! 'linear]
+--test-- "a gradient type from a variable" [
+	kind: 'linear
+	(draw 16x4 [fill kind 255.0.0 0 0.0.255 1 0x0 16x0 fill-all]) == grad 'linear
+]
+--test-- "a variable named like a keyword does not hide it" [
+	use [linear] [
+		linear: 0.255.0
+		d: draw 16x4 [fill linear 255.0.0 0 0.0.255 1 0x0 16x0 fill-all]
+	]
+	t: px d 1 2
+	any [all [t/1 > t/3  t/2 < 50]  reform ["got" mold t]]
+]
+--test-- "a get-word is always the value" [
+	use [linear] [
+		linear: 0.255.0
+		d: draw 4x4 [fill :linear fill-all]
+	]
+	is? (px d 2 2) 0.255.0
+]
+
+q: make image! [2x2 0.0.0]  q/1: 255.0.0  q/2: 0.255.0  q/3: 0.0.255  q/4: 255.255.255
+quad-fill: func [mode] [draw 8x8 compose [fill q (mode) fill-all]]
+--test-- "an image fill's extend mode as a word" [
+	d: quad-fill 'flip
+	all [(px d 2 0) == 0.255.0  (px d 3 0) == 255.0.0]
+]
+--test-- "an image fill's extend mode as a lit-word" [(quad-fill 'flip) == quad-fill to lit-word! 'flip]
+--test-- "an image fill's extend mode from a variable" [
+	m: 'flip
+	(draw 8x8 [fill q m fill-all]) == quad-fill 'flip
+]
+--test-- "an image fill's extend mode as an integer" [(quad-fill 2) == quad-fill 'flip]
+--test-- "an image fill is repeated by default" [(quad-fill []) == quad-fill 'tile]
+
+;; A right angle drawn 8 wide: the outer corner pixel (13, 3) is covered by a
+;; miter join only.
+join-at: func [join] [px draw 16x16 compose [pen 0.0.0 line-width 8 line-join (join) line 2x6 10x6 10x14] 13 3]
+--test-- "line-join miter"  [is? join-at 'miter 0.0.0]
+--test-- "line-join bevel"  [is? join-at 'bevel 255.255.255]
+--test-- "line-join round is the join, not the native" [(join-at 'round) <> (join-at 'miter)]
+--test-- "line-join as a lit-word" [is? join-at to lit-word! 'bevel 255.255.255]
+--test-- "line-join as an integer" [(join-at 1) == join-at 'bevel]
+--test-- "a word which is not a line-join is skipped" [
+	;; skipped, so the default (miter) join stays
+	;; NOTE: `pie` used to be taken as `round`.
+	(join-at 'pie) == join-at 'miter
+]
+sharp: func [join] [draw 40x16 compose [pen 0.0.0 line-width 6 line-join (join) line 2x4 30x8 2x12]]
+--test-- "line-join miter with lit-words" [
+	all [
+		(sharp [miter round]) == sharp ['miter 'round]
+		(sharp [miter bevel]) == sharp ['miter 'bevel]
+	]
+]
+--test-- "the miter variants differ" [
+	all [
+		(sharp 'miter) <> sharp [miter bevel]
+		(sharp 'miter) <> sharp [miter round]
+		(sharp [miter bevel]) <> sharp [miter round]
+	]
+]
+--test-- "line-join miter alone is still followed by a command" [
+	d: draw 8x8 [line-join miter fill 255.0.0 fill-all]
+	is? (px d 4 4) 255.0.0
+]
+
+grey: [fill 128.128.128 fill-all]
+--test-- "blend with a word" [
+	is? (px draw 4x4 compose [(grey) blend multiply (grey)] 2 2) 64.64.64
+]
+--test-- "blend with a lit-word" [
+	is? (px draw 4x4 compose [(grey) blend 'multiply (grey)] 2 2) 64.64.64
+]
+--test-- "blend from a variable" [
+	m: 'multiply
+	is? (px draw 4x4 compose [(grey) blend m (grey)] 2 2) 64.64.64
+]
+--test-- "blend as an integer" [
+	is? (px draw 4x4 compose [(grey) blend 15 (grey)] 2 2) 64.64.64
+]
+--test-- "blend with a word which is not a mode is skipped" [
+	;; skipped, so multiply stays
+	is? (px draw 4x4 compose [(grey) blend multiply blend round (grey)] 2 2) 64.64.64
+]
+
+pie-at: func [type] [draw 16x16 compose [clear-all fill 255.0.0 arc 8x8 7x7 0 90 (type)]]
+--test-- "arc pie is not the plain arc" [(pie-at 'pie) <> pie-at []]
+--test-- "arc type as a lit-word" [(pie-at 'pie) == pie-at to lit-word! 'pie]
+--test-- "arc type from a variable" [
+	kind: 'pie
+	(draw 16x16 [clear-all fill 255.0.0 arc 8x8 7x7 0 90 kind]) == pie-at 'pie
+]
+--test-- "arc closed is the same as pie" [(pie-at 'closed) == pie-at 'pie]
+--test-- "an arc followed by another command draws both" [
+	d: draw 16x16 [clear-all fill 255.0.0 arc 8x8 7x7 0 90 box 0x0 2x2]
+	0 < pa d 1 1
+]
+
+;;=============================================================================
 group "draw: splines"
 ;;=============================================================================
 ;; The spline interpolates its knots, so a spline through three collinear
@@ -422,6 +533,11 @@ group "draw: splines"
 --test-- "closed is accepted before the points (Rebol2)" [
 	d: draw 17x17 [clear-all fill 255.0.0 spline closed 2x8 8x2 14x8 8x14]
 	(px d 8 8) == 255.0.0
+]
+--test-- "closed as a lit-word" [
+	a: draw 17x17 [clear-all fill 255.0.0 spline 2x8 8x2 14x8 8x14 closed]
+	b: draw 17x17 [clear-all fill 255.0.0 spline 2x8 8x2 14x8 8x14 'closed]
+	a == b
 ]
 --test-- "the Rebol2 segment count is accepted and ignored" [
 	a: draw 17x17 [clear-all fill 255.0.0 spline 2x8 8x2 14x8 8x14 closed]
@@ -674,6 +790,18 @@ p: path [move 0x0 line 16x0 line 16x16 close]
 		arc 8x8 4 4 0
 		close
 	]
+]
+stroke: func [path] [draw 16x16 compose/only [clear-all pen 0.0.0 line-width 2 shape (path)]]
+--test-- "the arc's flags change it" [
+	a: stroke [move 2x8 arc 14x8 8 8 0]
+	all [a <> stroke [move 2x8 arc 14x8 8 8 0 sweep]  a <> stroke [move 2x8 arc 14x8 8 8 0 large]]
+]
+;; NOTE: the flags used to be taken only as words, and only in this order.
+--test-- "the arc's flags in any order" [
+	(stroke [move 2x8 arc 14x8 8 8 0 sweep large]) == stroke [move 2x8 arc 14x8 8 8 0 large sweep]
+]
+--test-- "the arc's flags as lit-words" [
+	(stroke [move 2x8 arc 14x8 8 8 0 sweep large]) == stroke [move 2x8 arc 14x8 8 8 0 'large 'sweep]
 ]
 --test-- "an unknown path command is skipped" [
 	q: path [nonsense 1 move 0x0 line 4x4]

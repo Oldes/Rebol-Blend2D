@@ -61,11 +61,11 @@ extern u32 Blend2d_codec_word;
 ;; ---------------------------------------------------------------------------
 ;; Words resolved at init time through RL_MAP_WORDS.
 ;;
-;; `cmd` holds the words of the `draw` dialect, `arg` the words used as their
-;; arguments. The ORDER OF BOTH LISTS IS SIGNIFICANT: the generated
-;; W_BLEND2D_ARG_* values are used as offsets into Blend2D's own enumerations
-;; (extend modes, gradient types, composition operators), so words may only be
-;; appended at the end of a group, never reordered.
+;; `cmd` holds the words of the `draw` and path dialects, `arg` the words used
+;; as their arguments. The generated W_BLEND2D_ARG_* values are only looked up
+;; in the keyword tables of the C sources (see b2d_fetch_keyword) - never used
+;; as offsets into Blend2D's enumerations - so the order is not significant.
+;; A word may be listed only ONCE per list (each becomes an enum value).
 ;;
 ;; The path-accessor words of the `handles:` block below are collected into
 ;; `arg` by the generator - they are appended after the words listed here.

@@ -126,7 +126,7 @@ It imports the module by name, so point it at a freshly built library with
 
 An invalid command (an unknown word, or arguments which do not fit) is skipped, and the evaluation goes on at the next word which names a command.
 
-A keyword argument (written here as 'word) is a word, recognized before it would be evaluated. Where noted, a lit-word or an integer (the value of the Blend2D enumeration) is taken as well.
+A keyword argument (written here as 'word) is a word or a lit-word: `pie` and `'pie` are the same. It is recognized before it would be evaluated, so a native or a variable named the same does not hide it. A word whose value is a keyword is also taken as that keyword; a get-word is always just its value. Where noted, an integer (the value of the Blend2D enumeration) is taken as well. A word which is not a keyword valid at that position makes the command skipped, or is left for what follows when the keyword is optional.
 
 Nothing is filled or stroked until a fill or a pen is set.
 
@@ -147,7 +147,7 @@ fill color
     * `image`
       * `image!` With premultiplied alpha (see `premultiply`)
       * `handle!` Image made by `image`
-    * `extend` *(optional)* What is beyond the image's edges; also as a lit-word, or an integer (BLExtendMode)
+    * `extend` *(optional)* What is beyond the image's edges; also an integer (BLExtendMode)
       * `'pad` Beyond the edges are the edge pixels
       * `'tile` Repeated (default)
       * `'flip` Mirrored
@@ -158,7 +158,7 @@ fill color
       * `'flip-x` Mirrored horizontally, the edge pixels vertically
       * `'flip-x-tile-y` Mirrored horizontally, repeated vertically
   * Gradient:
-    * `type` `'linear 'radial 'conical` Gradient type (a word which has no value)
+    * `type` `'linear 'radial 'conical` Gradient type
     * `colors` *(optional)* `tuple! number! +` Inline color and its offset (0.0-1.0) pairs
     * `start` `pair!` Start point ('linear), center ('radial, 'conical)
     * `end` `pair!` End point ('linear only)
@@ -202,7 +202,7 @@ Set line join style for subsequent stroking
 line-join mode
 ```
 
-* `mode` Also as lit-words
+* `mode`
   * `'miter` Sharp corners, clipped beyond the miter limit
   * `'miter 'bevel` Sharp corners, beveled beyond the miter limit
   * `'miter 'round` Sharp corners, rounded beyond the miter limit
@@ -249,7 +249,7 @@ Set Porter-Duff/SVG compositing mode for subsequent drawing
 blend mode
 ```
 
-* `mode` Also as a lit-word, or an integer (BLCompOp)
+* `mode` Also an integer (BLCompOp)
   * `'source-over` Source over destination (SrcOver)
   * `'source-copy` Source only (Src)
   * `'source-in` Source clipped by destination (SrcIn)
@@ -566,6 +566,8 @@ Used by the `path` command and the draw dialect's `shape`.
 
 An invalid command (an unknown word, or arguments which do not fit) is skipped, and the evaluation goes on at the next word which names a command.
 
+A /flag is optional, like a function refinement: any of them, in any order. In the block it is written as a word or a lit-word (`sweep` or `'sweep`), or as a word whose value is one; a native or a variable named the same does not hide it.
+
 The smooth curves (curv, qcurv) take their first control point from the previous curve, reflected; with no curve before, it is the current point.
 
 ### `move`
@@ -613,15 +615,15 @@ vline y
 Add elliptical arc to path
 
 ```rebol
-arc end-point rx ry rotation [sweep] [large]
+arc end-point rx ry rotation [/sweep] [/large]
 ```
 
 * `end-point` `pair!` Arc endpoint coordinates
 * `rx` `number!` X-axis radius
 * `ry` `number!` Y-axis radius
 * `rotation` `number!` Ellipse rotation angle in degrees
-* `sweep` *(optional)* `'sweep` Use positive sweep direction
-* `large` *(optional)* `'large` Use large-arc (>180°) instead of small-arc (after 'sweep, when both are used)
+* `/sweep` *(optional)* Use positive sweep direction
+* `/large` *(optional)* Use large-arc (>180°) instead of small-arc
 
 ### `curve`
 

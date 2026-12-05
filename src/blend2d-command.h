@@ -52,12 +52,18 @@
 // Reads a word at `index` and maps it through `words`; TRUE when it is one.
 REBOOL fetch_word(REBSER *cmds, REBCNT index, u32 *words, REBCNT *cmd);
 
-// Reads an argument word (or a plain integer) at `index` and converts it into
-// a Blend2D enumeration value: `start` is the W_BLEND2D_ARG_* value the
-// enumeration begins at, `max` its highest valid value. FALSE when the value
-// is not a word of that group, or is out of range - the caller then keeps its
-// default and does NOT consume the value.
-REBOOL fetch_mode(REBSER *cmds, REBCNT index, REBCNT *result, REBCNT start, REBCNT max);
+// One keyword valid at a position of the dialect: `word` is its
+// W_BLEND2D_ARG_* value, `value` what it stands for (usually a Blend2D
+// enumeration value). A table ends with a {0, 0} entry.
+typedef struct {
+	REBCNT word;
+	REBINT value;
+} B2D_KEYWORD;
+
+// TRUE when the value at *index is a keyword of `table` - a word or a
+// lit-word, or a word whose value is one. Its value is stored into `value`
+// and *index is advanced past it; otherwise nothing is consumed.
+REBOOL b2d_fetch_keyword(REBSER *cmds, REBCNT *index, const B2D_KEYWORD *table, REBINT *value);
 
 // Converts a file! (to an OS local path) or a string! argument into a fresh,
 // null terminated UTF-8 series, or NULL for any other type. The result is not
@@ -159,9 +165,6 @@ int BLFontFace_mold(REBHOB *hob, REBSER *str);
 
 #define ARG_X(n) (arg[n].pair.x)
 #define ARG_Y(n) (arg[n].pair.y)
-
-#define OPT_WORD_FLAG(flag, name) \
-	if (fetch_word(cmds, index, Blend2d_arg_words, &cmd) && cmd == name) { flag = TRUE; index++; }
 
 #define DRAW_GEOMETRY(ctx, mode, data) \
 	if (has_fill  ) bl_context_fill_geometry  (&ctx, mode, data); \

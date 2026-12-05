@@ -18,6 +18,13 @@ REBOOL b2d_spline_command(BLPathCore *path, REBSER *cmds, REBCNT *index_io);
 
 static const REBYTE *ERR_NO_HANDLE = (const REBYTE*)"Blend2D failed to make a path handle!";
 
+// The optional flags of `arc` (see b2d_fetch_keyword)
+static const B2D_KEYWORD kw_arc_flag[] = {
+	{W_BLEND2D_ARG_SWEEP, 1},
+	{W_BLEND2D_ARG_LARGE, 2},
+	{0, 0}
+};
+
 
 // Evaluates the path dialect of `cmds` (starting at `index`) into `path`.
 // Returns 0 when everything was understood, 1 when at least one command was
@@ -26,6 +33,7 @@ static const REBYTE *ERR_NO_HANDLE = (const REBYTE*)"Blend2D failed to make a pa
 REBCNT b2d_init_path_from_block(BLPathCore *path, REBSER *cmds, REBCNT index) {
 	REBCNT cmd = 0, type, cmd_pos = 0;
 	REBOOL sweepFlag, largeFlag;
+	REBINT kw, flags;
 	BLPoint pos;
 	REBDEC doubles[DOUBLE_BUFFER_SIZE];
 	RXIARG arg[ARG_BUFFER_SIZE];
@@ -67,11 +75,11 @@ REBCNT b2d_init_path_from_block(BLPathCore *path, REBSER *cmds, REBCNT index) {
 			RESOLVE_NUMBER_ARG(3, 2); // rotation angle of the underlying ellipse in degrees
 
 			TO_RADIANS(doubles[2]);
-			sweepFlag = FALSE;
-			largeFlag = FALSE;
-
-			OPT_WORD_FLAG(sweepFlag, W_BLEND2D_ARG_SWEEP);
-			OPT_WORD_FLAG(largeFlag, W_BLEND2D_ARG_LARGE);
+			// the optional flags, in any order
+			flags = 0;
+			while (b2d_fetch_keyword(cmds, &index, kw_arc_flag, &kw)) flags |= kw;
+			sweepFlag = (flags & 1) != 0;
+			largeFlag = (flags & 2) != 0;
 
 			bl_path_elliptic_arc_to(path, doubles[0], doubles[1], doubles[2], largeFlag, sweepFlag, doubles[3], doubles[4]);
 			break;
