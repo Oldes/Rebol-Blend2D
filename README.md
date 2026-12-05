@@ -526,7 +526,7 @@ text position [size] content
 
 * `position` `pair!` X/Y coordinates of the baseline's start
 * `size` *(optional)* `number!` Font size (in points on Windows, else in pixels)
-* `content` `string!` Text to render
+* `content` `string!` Text to render, from its position
 
 ## Paths
 

@@ -306,7 +306,7 @@ text: [
     "Draw text at position with optional size, filled with the current fill (black at first, also when the filling is off) and not stroked"
     position [pair!   "X/Y coordinates of the baseline's start"]
     size     [number! "Font size (in points on Windows, else in pixels)" optional]
-    content  [string! "Text to render"]
+    content  [string! "Text to render, from its position"]
 ]
 
 ;- Paths -----------------------------------------------------------------------

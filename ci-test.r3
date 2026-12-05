@@ -688,6 +688,21 @@ either font-file [
 	--test-- "a font handle survives being used twice" [
 		image? draw 64x32 [fill 255.255.255 font f text 2x12 10 "A" text 2x28 10 "B"]
 	]
+	;; NOTE: the text used to be drawn from the head of its string.
+	--test-- "a text at its position" [
+		a: draw 64x32 [clear-all fill 0.0.0 font f text 2x24 20 "AB"]
+		b: draw 64x32 compose [clear-all fill 0.0.0 font f text 2x24 20 (next "XAB")]
+		a == b
+	]
+	--test-- "a text at its position after a non-ASCII character" [
+		a: draw 64x32 [clear-all fill 0.0.0 font f text 2x24 20 "AB"]
+		b: draw 64x32 compose [clear-all fill 0.0.0 font f text 2x24 20 (next "čAB")]
+		a == b
+	]
+	--test-- "a text at its tail draws nothing" [
+		d: draw 64x32 compose [clear-all fill 0.0.0 font f text 2x24 20 (tail "AB")]
+		d == draw 64x32 [clear-all]
+	]
 
 	--rejects-- "font/nonsense"        [f/nonsense]
 	--rejects-- "font/glyphs write"    [f/glyphs: 10]

@@ -682,12 +682,18 @@ COMMAND cmd_blend2d_draw(RXIFRM *frm, void *reb_ctx) {
 
 			RESOLVE_STRING_ARG(3) // text
 
+			// From the string's position, not its head. The index counts the
+			// units of the series: bytes of a UTF-8 one (see GET_UTF8_CHAR),
+			// 16 bit chars of a wide one.
+			// NOTE: the text used to be drawn from the head of its series.
 			str = (REBSER*)arg[3].series;
+			i   = arg[3].index;
+			if (i >= SERIES_TAIL(str)) break; // nothing to draw
 			if (BYTE_SIZE(str)) {
 				// all Rebol strings are UTF-8 encoded now
-				bl_context_fill_utf8_text_d(&ctx, &pt, &font, SERIES_TEXT(str), SERIES_TAIL(str));
+				bl_context_fill_utf8_text_d(&ctx, &pt, &font, SERIES_TEXT(str) + i, SERIES_TAIL(str) - i);
 			} else {
-				bl_context_fill_utf16_text_d(&ctx, &pt, &font, (uint16_t*)SERIES_DATA(str), SERIES_TAIL(str));
+				bl_context_fill_utf16_text_d(&ctx, &pt, &font, (uint16_t*)SERIES_DATA(str) + i, SERIES_TAIL(str) - i);
 			}
 			break;
 		}
