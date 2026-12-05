@@ -40,7 +40,14 @@ static const B2D_KEYWORD kw_extend[] = {
 static const B2D_KEYWORD kw_gradient[] = {
 	{W_BLEND2D_ARG_LINEAR,  BL_GRADIENT_TYPE_LINEAR},
 	{W_BLEND2D_ARG_RADIAL,  BL_GRADIENT_TYPE_RADIAL},
-	{W_BLEND2D_ARG_CONICAL, BL_GRADIENT_TYPE_CONIC},
+	{W_BLEND2D_ARG_CONIC,   BL_GRADIENT_TYPE_CONIC},
+	{0, 0}
+};
+// What is beyond the ends of a gradient
+static const B2D_KEYWORD kw_spread[] = {
+	{W_BLEND2D_ARG_PAD,     BL_EXTEND_MODE_PAD},
+	{W_BLEND2D_ARG_REPEAT,  BL_EXTEND_MODE_REPEAT},
+	{W_BLEND2D_ARG_REFLECT, BL_EXTEND_MODE_REFLECT},
 	{0, 0}
 };
 static const B2D_KEYWORD kw_line_join[] = {
@@ -108,6 +115,127 @@ static REBCNT b2d_extend_mode(REBSER *cmds, REBCNT *index) {
 }
 
 
+//== gradients ================================================================
+
+// A number at `index` (integer!, decimal! or percent!), resolved.
+static REBOOL number_at(REBSER *ser, REBCNT index, REBDEC *num) {
+	RXIARG a;
+	REBCNT type = RL_GET_VALUE_RESOLVED(ser, index, &a);
+	if (type == RXT_DECIMAL || type == RXT_PERCENT) { *num = a.dec64; return TRUE; }
+	if (type == RXT_INTEGER) { *num = (REBDEC)a.int64; return TRUE; }
+	return FALSE;
+}
+
+static REBOOL pair_at(REBSER *ser, REBCNT index, REBDEC *xy) {
+	RXIARG a;
+	if (RXT_PAIR != RL_GET_VALUE_RESOLVED(ser, index, &a)) return FALSE;
+	xy[0] = a.pair.x;
+	xy[1] = a.pair.y;
+	return TRUE;
+}
+
+// Adds the color stops at `index` of `ser` to the gradient: a run of colors
+// evenly spaced (color1 color2 ...), or colors each followed by its offset
+// (color1 offset1 color2 offset2 ...; a missing last offset is 1.0). A single
+// color fades to transparent white. Returns the index past the stops.
+static REBCNT gradient_stops(BLGradientCore *g, REBSER *ser, REBCNT index) {
+	RXIARG a;
+	REBCNT n = 0, i, count = 0;
+	REBDEC offset;
+	uint32_t color;
+
+	while (RXT_TUPLE == RL_GET_VALUE_RESOLVED(ser, index + n, &a)) n++;
+	if (n == 0) return index;
+	if (n > 1) {
+		for (i = 0; i < n; i++) {
+			RL_GET_VALUE_RESOLVED(ser, index + i, &a);
+			bl_gradient_add_stop_rgba32(g, (double)i / (double)(n - 1), TUPLE_TO_COLOR(a));
+		}
+		return index + n;
+	}
+	while (RXT_TUPLE == RL_GET_VALUE_RESOLVED(ser, index, &a)) {
+		color = TUPLE_TO_COLOR(a);
+		index++;
+		if (number_at(ser, index, &offset)) {
+			index++;
+			if (offset < 0.0) offset = 0.0;
+			if (offset > 1.0) offset = 1.0;
+			bl_gradient_add_stop_rgba32(g, offset, color);
+			count++;
+		}
+		else {
+			bl_gradient_add_stop_rgba32(g, 1.0, color);
+			count++;
+			break;
+		}
+	}
+	if (count == 1) bl_gradient_add_stop_rgba32(g, 1.0, 0x00FFFFFFu);
+	return index;
+}
+
+// The rest of `fill <type> ...` or `pen <type> ...` (when `stroke` is set):
+//   [spread] [colors | block!] start (end | [focal] radius | [angle [repeat]])
+// Sets the fill or stroke style; FALSE when the arguments do not fit.
+static REBOOL b2d_gradient(BLContextCore *ctx, REBSER *cmds, REBCNT *index_io, REBCNT kind, REBOOL stroke) {
+	BLGradientCore g;
+	RXIARG a;
+	REBCNT index = *index_io;
+	REBINT spread;
+	REBOOL ok = FALSE;
+	// The values not given below must be zero: a radial gradient's focal
+	// radius (r1) is never given in the dialect.
+	// NOTE: the values used to be taken from a scratch buffer as the previous
+	// commands left it, so r1 was whatever they wrote there.
+	REBDEC v[6] = { 0, 0, 0, 0, 0, 0 };
+
+	// conic goes around repeatedly unless told otherwise, the others are padded
+	if (!b2d_fetch_keyword(cmds, &index, kw_spread, &spread)) {
+		spread = (kind == BL_GRADIENT_TYPE_CONIC) ? BL_EXTEND_MODE_REPEAT : BL_EXTEND_MODE_PAD;
+	}
+	bl_gradient_init(&g);
+	if (BL_SUCCESS != bl_gradient_create(&g, (BLGradientType)kind, v, (BLExtendMode)spread, NULL, 0, NULL)) goto done;
+
+	// the colors: in a block, or inline (as in Red)
+	if (RXT_BLOCK == RL_GET_VALUE_RESOLVED(cmds, index, &a)) {
+		gradient_stops(&g, (REBSER*)a.series, a.index);
+		index++;
+	}
+	else {
+		index = gradient_stops(&g, cmds, index);
+	}
+
+	if (!pair_at(cmds, index, v)) goto done; // start or center
+	index++;
+	switch (kind) {
+	case BL_GRADIENT_TYPE_LINEAR:
+		if (!pair_at(cmds, index, v + 2)) goto done; // end
+		index++;
+		break;
+	case BL_GRADIENT_TYPE_RADIAL:
+		if (pair_at(cmds, index, v + 2)) index++;     // focal point
+		else { v[2] = v[0]; v[3] = v[1]; }            // ...or the center
+		if (!number_at(cmds, index, v + 4)) goto done; // radius
+		index++;
+		break;
+	default: // conic
+		v[3] = 1.0;
+		if (number_at(cmds, index, v + 2)) {          // start angle
+			index++;
+			if (number_at(cmds, index, v + 3)) index++; // repeat count
+		}
+	}
+	bl_gradient_set_values(&g, 0, v, kind == BL_GRADIENT_TYPE_RADIAL ? 5 : 4);
+	if (stroke) bl_context_set_stroke_style(ctx, &g);
+	else        bl_context_set_fill_style(ctx, &g);
+	ok = TRUE;
+
+done:
+	bl_gradient_reset(&g);
+	*index_io = index;
+	return ok;
+}
+
+
 // How deep blocks between the commands may be nested.
 #define MAX_BLOCK_DEPTH 64
 
@@ -162,7 +290,6 @@ COMMAND cmd_blend2d_draw(RXIFRM *frm, void *reb_ctx) {
 	BLImageCore img_target, img_pattern, img;
 	BLImageCore *current_img = NULL;
 	BLPatternCore pattern;
-	BLGradientCore gradient;
 	BLPathCore path;
 	BLFontCore font;
 	BLFontFaceCore font_face;
@@ -192,7 +319,7 @@ COMMAND cmd_blend2d_draw(RXIFRM *frm, void *reb_ctx) {
 	struct { REBSER *series; REBCNT index; } nested[MAX_BLOCK_DEPTH];
 	REBCNT  depth = 0;
 	REBINT  kw; // a keyword's value
-	REBDEC  offset, sz, width;
+	REBDEC  sz, width;
 	REBDEC  font_size = 10.0;
 	REBDEC  point[4] = { 0, 0, 1.0, 1.0 }; // default size of the point is 2px
 
@@ -275,44 +402,8 @@ COMMAND cmd_blend2d_draw(RXIFRM *frm, void *reb_ctx) {
 		case W_BLEND2D_CMD_FILL_PEN:
 
 			if (b2d_fetch_keyword(cmds, &index, kw_gradient, &kw)) {
-				// gradient fill
-				mode = (REBCNT)kw;
-				// The values not set below must be zero: a radial gradient's
-				// focal radius (r1) is never given in the dialect.
-				// NOTE: the buffer used to be passed as the previous commands
-				// left it, so r1 was whatever they wrote there.
-				memset(doubles, 0, sizeof(doubles));
-				bl_gradient_init(&gradient);
-				bl_gradient_create(&gradient, mode, doubles, 0, NULL, 0, NULL);
-
-				RESOLVE_ARG(0)
-				while (type == RXT_TUPLE) {
-					RESOLVE_NUMBER_ARG(2, 1);
-					offset = doubles[1];
-					bl_gradient_add_stop_rgba32(&gradient, offset, TUPLE_TO_COLOR(arg[0]));
-					RESOLVE_ARG(0)
-				}
-				index--;
-
-				RESOLVE_PAIR_ARG(0, 0);
-				if (mode == BL_GRADIENT_TYPE_RADIAL) {
-					RESOLVE_PAIR_ARG(0, 2);
-					RESOLVE_NUMBER_ARG(3, 4);
-					bl_gradient_set_values(&gradient, 0, doubles, 5);
-				}
-				else if (mode == BL_GRADIENT_TYPE_LINEAR) {
-					RESOLVE_PAIR_ARG(0, 2);
-					bl_gradient_set_values(&gradient, 0, doubles, 4);
-				}
-				else { // conical
-					doubles[2] = 0; RESOLVE_NUMBER_ARG_OPTIONAL(0, 2)
-					doubles[3] = 1; RESOLVE_NUMBER_ARG_OPTIONAL(1, 3)
-					bl_gradient_set_extend_mode(&gradient, BL_EXTEND_MODE_REPEAT);
-					bl_gradient_set_values(&gradient, 0, doubles, 4);
-				}
-				bl_context_set_fill_style(&ctx, &gradient);
+				if (!b2d_gradient(&ctx, cmds, &index, (REBCNT)kw, FALSE)) goto error;
 				has_fill = TRUE;
-				bl_gradient_reset(&gradient);
 				break;
 			}
 
@@ -348,6 +439,11 @@ COMMAND cmd_blend2d_draw(RXIFRM *frm, void *reb_ctx) {
 
 		case W_BLEND2D_CMD_PEN:
 
+			if (b2d_fetch_keyword(cmds, &index, kw_gradient, &kw)) {
+				if (!b2d_gradient(&ctx, cmds, &index, (REBCNT)kw, TRUE)) goto error;
+				has_stroke = TRUE;
+				break;
+			}
 			RESOLVE_ARG(0)
 			if (RXT_TUPLE == type) {
 				bl_context_set_stroke_style_rgba32(&ctx, TUPLE_TO_COLOR(arg[0]));

@@ -133,7 +133,10 @@ words: [
 		;- gradient types:
 		linear
 		radial
-		conical
+		conic
+		;- gradient spread (`pad` is listed with the extend modes):
+		repeat
+		reflect
 		;- blend modes:
 		source-over      ; BL_COMP_OP_SRC_OVER = 0,
 		source-copy      ; BL_COMP_OP_SRC_COPY = 1,

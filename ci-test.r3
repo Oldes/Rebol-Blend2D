@@ -397,7 +397,78 @@ group "draw: styles"
 	a == b
 ]
 --test-- "a radial gradient is accepted"  [image? draw 16x16 [fill radial  255.0.0 0.0 0.0.255 1.0 8x8 8x8 8 fill-all]]
---test-- "a conical gradient is accepted" [image? draw 16x16 [fill conical 255.0.0 0.0 0.0.255 1.0 8x8 fill-all]]
+--test-- "a conic gradient is accepted" [image? draw 16x16 [fill conic 255.0.0 0.0 0.0.255 1.0 8x8 fill-all]]
+;; NOTE: the type used to be called `conical`.
+--test-- "conical is not a gradient type" [
+	d: draw 4x4 [fill 0.255.0 fill conical 255.0.0 0 0.0.255 1 2x2 fill-all]
+	is? (px d 1 1) 0.255.0
+]
+
+lin: func [spec] [draw 16x4 compose [fill linear (spec) 0x0 16x0 fill-all]]
+--test-- "gradient colors in a block, evenly spaced" [
+	(lin [[255.0.0 0.0.255]]) == lin [255.0.0 0 0.0.255 1]
+]
+--test-- "gradient colors inline, evenly spaced" [
+	(lin [255.0.0 0.0.255]) == lin [[255.0.0 0.0.255]]
+]
+--test-- "gradient colors in a block, with offsets" [
+	(lin [[255.0.0 0 0.0.255 0.5]]) == lin [255.0.0 0 0.0.255 0.5]
+]
+--test-- "three colors run through the middle one" [
+	d: draw 32x4 [fill linear [255.0.0 0.255.0 0.0.255] 0x0 32x0 fill-all]
+	l: px d 1 2  m: px d 16 2  r: px d 30 2
+	any [
+		all [l/1 > l/2  m/2 > m/1  m/2 > m/3  r/3 > r/2]
+		reform ["left" mold l "middle" mold m "right" mold r]
+	]
+]
+--test-- "gradient colors from words" [
+	c1: 255.0.0  c2: 0.0.255
+	(lin [[c1 c2]]) == lin [[255.0.0 0.0.255]]
+]
+--test-- "pad is the default spread" [
+	(draw 16x4 [fill linear [255.0.0 0.0.255] 4x0 12x0 fill-all])
+	== draw 16x4 [fill linear pad [255.0.0 0.0.255] 4x0 12x0 fill-all]
+]
+--test-- "repeat and reflect spread" [
+	p: draw 16x4 [fill linear pad     [255.0.0 0.0.255] 0x0 4x0 fill-all]
+	r: draw 16x4 [fill linear repeat  [255.0.0 0.0.255] 0x0 4x0 fill-all]
+	f: draw 16x4 [fill linear reflect [255.0.0 0.0.255] 0x0 4x0 fill-all]
+	all [p <> r  p <> f  r <> f  (first px r 9 2) > (first px r 7 2)]
+]
+bw: [255.255.255 0.0.0]
+--test-- "a radial gradient without a focal point is centered" [
+	(draw 16x16 compose/only [fill radial (bw) 8x8 8 fill-all])
+	== draw 16x16 compose/only [fill radial (bw) 8x8 8x8 8 fill-all]
+]
+--test-- "the focal point is where the gradient starts" [
+	d: draw 16x16 compose/only [fill radial (bw) 8x8 4x8 8 fill-all]
+	l: px d 4 8  r: px d 12 8
+	any [all [l/1 > 230  r/1 < (l/1 - 60)]  reform ["at the focus" mold l "opposite" mold r]]
+]
+--test-- "a gradient's arguments which do not fit are skipped" [
+	d: draw 4x4 [fill 0.255.0 fill linear [255.0.0 0.0.255] 0x0 fill-all]
+	is? (px d 1 1) 0.255.0
+]
+
+--test-- "a pen gradient" [
+	d: draw 16x8 [clear-all pen linear 255.0.0 0.0.255 0x0 16x0 line-width 8 line 0x4 16x4]
+	l: px d 1 4  r: px d 14 4
+	any [all [l/1 > l/3  r/3 > r/1]  reform ["left" mold l "right" mold r]]
+]
+--test-- "a pen gradient is the same as a filled one" [
+	a: draw 16x8 [pen linear [255.0.0 0.0.255] 0x0 16x0 line-width 8 line 0x4 16x4]
+	b: draw 16x8 [pen off fill linear [255.0.0 0.0.255] 0x0 16x0 box 0x0 16x8]
+	(px a 4 4) == (px b 4 4)
+]
+--test-- "a pen gradient type as a lit-word" [
+	(draw 16x8 [pen linear [255.0.0 0.0.255] 0x0 16x0 line-width 8 line 0x4 16x4])
+	== draw 16x8 [pen 'linear [255.0.0 0.0.255] 0x0 16x0 line-width 8 line 0x4 16x4]
+]
+--test-- "a conic pen gradient" [
+	d: draw 16x16 [pen conic [255.0.0 0.0.255] 8x8 line-width 4 box 2x2 12x12]
+	(px d 3 8) <> (px d 13 8)
+]
 
 --test-- "an image! is used as a fill pattern" [
 	d: draw 8x8 [clear-all fill src tile fill-all]

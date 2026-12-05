@@ -160,18 +160,21 @@ fill color
       * `'flip-x` Mirrored horizontally, the edge pixels vertically
       * `'flip-x-tile-y` Mirrored horizontally, repeated vertically
   * Gradient:
-    * `type` `'linear 'radial 'conical` Gradient type
-    * `colors` *(optional)* `tuple! number! +` Inline color and its offset (0.0-1.0) pairs
-    * `start` `pair!` Start point ('linear), center ('radial, 'conical)
+    * `type` `'linear 'radial 'conic` Gradient type
+    * `spread` *(optional)* `'pad 'repeat 'reflect` Beyond the ends (default 'pad; 'repeat for 'conic)
+    * `colors` *(optional)*
+      * `block!` Evenly spaced [color1 color2 ...], or [color1 offset1 color2 offset2 ...] with offsets 0.0-1.0
+      * `tuple! +` The same colors (and offsets) inline, without a block, like in Red
+    * `start` `pair!` Start point ('linear), center ('radial, 'conic)
     * `end` `pair!` End point ('linear only)
-    * `focal` `pair!` Focal point ('radial only)
+    * `focal` *(optional)* `pair!` Focal point, where the first color is ('radial only; default the center)
     * `radius` `number!` Radius ('radial only)
-    * `angle` *(optional)* `number!` Start angle in radians ('conical only; default 0)
-    * `repeat` *(optional)* `number!` How many times the colors go around ('conical only; default 1)
+    * `angle` *(optional)* `number!` Start angle in radians ('conic only; default 0)
+    * `repeat` *(optional)* `number!` How many times the colors go around ('conic only; default 1)
 
 ### `pen`
 
-Set stroke color or pattern, or turn the stroking off, for subsequent shapes (black by default)
+Set stroke color, pattern or gradient, or turn the stroking off, for subsequent shapes (black by default)
 
 ```rebol
 pen color
@@ -185,6 +188,18 @@ pen color
       * `image!` With premultiplied alpha (see `premultiply`)
       * `handle!` Image made by `image`
     * `extend` *(optional)* `'pad 'tile 'flip 'tile-y 'flip-y 'tile-x 'tile-x-flip-y 'flip-x 'flip-x-tile-y` As in `fill`; 'tile by default
+  * Gradient:
+    * `type` `'linear 'radial 'conic` Gradient type
+    * `spread` *(optional)* `'pad 'repeat 'reflect` Beyond the ends (default 'pad; 'repeat for 'conic)
+    * `colors` *(optional)*
+      * `block!` Evenly spaced [color1 color2 ...], or [color1 offset1 color2 offset2 ...] with offsets 0.0-1.0
+      * `tuple! +` The same colors (and offsets) inline, without a block, like in Red
+    * `start` `pair!` Start point ('linear), center ('radial, 'conic)
+    * `end` `pair!` End point ('linear only)
+    * `focal` *(optional)* `pair!` Focal point, where the first color is ('radial only; default the center)
+    * `radius` `number!` Radius ('radial only)
+    * `angle` *(optional)* `number!` Start angle in radians ('conic only; default 0)
+    * `repeat` *(optional)* `number!` How many times the colors go around ('conic only; default 1)
 
 ### `line-width`
 

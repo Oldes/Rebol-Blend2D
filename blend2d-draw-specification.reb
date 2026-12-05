@@ -55,20 +55,25 @@ fill-pen: [
         ]
         [
             "Gradient"
-            type   ['linear 'radial 'conical "Gradient type"]
-            colors [tuple! number! + "Inline color and its offset (0.0-1.0) pairs" optional]
-            start  [pair!   "Start point ('linear), center ('radial, 'conical)"]
+            type   ['linear 'radial 'conic "Gradient type"]
+            spread ['pad 'repeat 'reflect "Beyond the ends (default 'pad; 'repeat for 'conic)" optional]
+            colors [
+                block!   "Evenly spaced [color1 color2 ...], or [color1 offset1 color2 offset2 ...] with offsets 0.0-1.0"
+                tuple! + "The same colors (and offsets) inline, without a block, like in Red"
+                optional
+            ]
+            start  [pair!   "Start point ('linear), center ('radial, 'conic)"]
             end    [pair!   "End point ('linear only)"]
-            focal  [pair!   "Focal point ('radial only)"]
+            focal  [pair!   "Focal point, where the first color is ('radial only; default the center)" optional]
             radius [number! "Radius ('radial only)"]
-            angle  [number! "Start angle in radians ('conical only; default 0)" optional]
-            repeat [number! "How many times the colors go around ('conical only; default 1)" optional]
+            angle  [number! "Start angle in radians ('conic only; default 0)" optional]
+            repeat [number! "How many times the colors go around ('conic only; default 1)" optional]
         ]
     ]
 ]
 
 pen: [
-    "Set stroke color or pattern, or turn the stroking off, for subsequent shapes (black by default)"
+    "Set stroke color, pattern or gradient, or turn the stroking off, for subsequent shapes (black by default)"
     color [
         tuple!  "RGBA color value"
         logic!  "false=disabled (true changes nothing)"
@@ -83,6 +88,22 @@ pen: [
                 "As in `fill`; 'tile by default"
                 optional
             ]
+        ]
+        [
+            "Gradient"
+            type   ['linear 'radial 'conic "Gradient type"]
+            spread ['pad 'repeat 'reflect "Beyond the ends (default 'pad; 'repeat for 'conic)" optional]
+            colors [
+                block!   "Evenly spaced [color1 color2 ...], or [color1 offset1 color2 offset2 ...] with offsets 0.0-1.0"
+                tuple! + "The same colors (and offsets) inline, without a block, like in Red"
+                optional
+            ]
+            start  [pair!   "Start point ('linear), center ('radial, 'conic)"]
+            end    [pair!   "End point ('linear only)"]
+            focal  [pair!   "Focal point, where the first color is ('radial only; default the center)" optional]
+            radius [number! "Radius ('radial only)"]
+            angle  [number! "Start angle in radians ('conic only; default 0)" optional]
+            repeat [number! "How many times the colors go around ('conic only; default 1)" optional]
         ]
     ]
 ]
