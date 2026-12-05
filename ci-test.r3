@@ -600,6 +600,12 @@ join-at: func [join] [px draw 16x16 compose [pen 0.0.0 line-width 8 line-join (j
 	(join-at 'pie) == join-at 'miter
 ]
 sharp: func [join] [draw 40x16 compose [pen 0.0.0 line-width 6 line-join (join) line 2x4 30x8 2x12]]
+--test-- "line-join miter-round and miter-revert (as in AGG)" [
+	all [
+		(sharp 'miter-round)  == sharp [miter round]
+		(sharp 'miter-revert) == sharp [miter bevel]
+	]
+]
 --test-- "line-join miter with lit-words" [
 	all [
 		(sharp [miter round]) == sharp ['miter 'round]
@@ -616,6 +622,37 @@ sharp: func [join] [draw 40x16 compose [pen 0.0.0 line-width 6 line-join (join) 
 --test-- "line-join miter alone is still followed by a command" [
 	d: draw 8x8 [line-join miter fill 255.0.0 fill-all]
 	is? (px d 4 4) 255.0.0
+]
+
+;; The end of a 4 wide line from 4x4 to 8x4: the pixel (9, 4) is covered by
+;; a square cap, partly by a round one, not by a butt one.
+;; NOTE: the caps used to be taken only as integers.
+cap-at: func [cap] [pa draw 16x8 compose [clear-all line-width 4 line-cap (cap) line 4x4 8x4] 9 4]
+--test-- "line-cap butt"   [is? cap-at 'butt 0]
+--test-- "line-cap square" [is? cap-at 'square 255]
+--test-- "line-cap round"  [a: cap-at 'round  all [a > 0  a < 255]]
+--test-- "line-cap as a lit-word"  [is? cap-at to lit-word! 'square 255]
+--test-- "line-cap as an integer"  [is? cap-at 1 255]
+--test-- "line-cap from a variable" [
+	cap: 'square
+	is? (pa draw 16x8 [clear-all line-width 4 line-cap cap line 4x4 8x4] 9 4) 255
+]
+--test-- "a line-join is not a line-cap" [
+	;; skipped, so the default (butt) cap stays
+	(cap-at 'miter) == cap-at 'butt
+]
+--test-- "different caps at the start and the end" [
+	d: draw 16x8 [clear-all line-width 4 line-cap butt square line 4x4 8x4]
+	all [0 == pa d 2 4  255 == pa d 9 4]
+]
+--test-- "line-cap followed by the triangle command" [
+	d: draw 16x16 [clear-all pen off fill 255.0.0 line-cap round triangle 0x0 16x0 0x16]
+	is? (px d 3 3) 255.0.0
+]
+--test-- "line-cap with triangle as the end cap" [
+	a: draw 16x8 [clear-all line-width 4 line-cap butt triangle line 4x4 8x4]
+	b: draw 16x8 [clear-all line-width 4 line-cap butt line 4x4 8x4]
+	a <> b
 ]
 
 grey: [fill 128.128.128 fill-all]

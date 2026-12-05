@@ -123,6 +123,8 @@ line-join: [
         'miter 'round "Sharp corners, rounded beyond the miter limit"
         'bevel        "Bevel (cut-off corners)"
         'round        "Round corners"
+        'miter-round  "The same as 'miter 'round (as in AGG)"
+        'miter-revert "The same as 'miter 'bevel (as in AGG)"
         integer!      "0 = miter, 1 = bevel, 2 = round"
     ]
 ]
@@ -130,10 +132,17 @@ line-join: [
 line-cap: [
     "Set line cap style for the ends of lines"
     cap [
-        integer! "0 = butt, 1 = square, 2 = round, 3 = round-in, 4 = triangle, 5 = triangle-in (BLStrokeCap)"
+        'butt         "Flat end perpendicular to line direction"
+        'square       "Square extension beyond endpoint"
+        'round        "Circular semicircle at endpoint"
+        'round-in     "Inner circular semicircle"
+        'triangle     "Triangle pointing away from endpoint"
+        'triangle-in  "Inner triangle"
+        integer!      "Raw numeric cap enum value (BLStrokeCap)"
     ]
     end-cap [
-        integer! "The cap of the end, when it is different (the first one is then the start's)"
+        "The cap of the end, when it is different (the first one is then the start's); `triangle` followed by a pair is the command, not a cap"
+        'butt 'square 'round 'round-in 'triangle 'triangle-in integer!
         optional
     ]
 ]

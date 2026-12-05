@@ -51,9 +51,20 @@ static const B2D_KEYWORD kw_spread[] = {
 	{0, 0}
 };
 static const B2D_KEYWORD kw_line_join[] = {
-	{W_BLEND2D_ARG_MITER, BL_STROKE_JOIN_MITER_CLIP},
-	{W_BLEND2D_ARG_BEVEL, BL_STROKE_JOIN_BEVEL},
-	{W_BLEND2D_ARG_ROUND, BL_STROKE_JOIN_ROUND},
+	{W_BLEND2D_ARG_MITER,        BL_STROKE_JOIN_MITER_CLIP},
+	{W_BLEND2D_ARG_BEVEL,        BL_STROKE_JOIN_BEVEL},
+	{W_BLEND2D_ARG_ROUND,        BL_STROKE_JOIN_ROUND},
+	{W_BLEND2D_ARG_MITER_ROUND,  BL_STROKE_JOIN_MITER_ROUND}, // as in AGG
+	{W_BLEND2D_ARG_MITER_REVERT, BL_STROKE_JOIN_MITER_BEVEL}, // as in AGG
+	{0, 0}
+};
+static const B2D_KEYWORD kw_line_cap[] = {
+	{W_BLEND2D_ARG_BUTT,        BL_STROKE_CAP_BUTT},
+	{W_BLEND2D_ARG_SQUARE,      BL_STROKE_CAP_SQUARE},
+	{W_BLEND2D_ARG_ROUND,       BL_STROKE_CAP_ROUND},
+	{W_BLEND2D_ARG_ROUND_IN,    BL_STROKE_CAP_ROUND_REV},
+	{W_BLEND2D_ARG_TRIANGLE,    BL_STROKE_CAP_TRIANGLE},
+	{W_BLEND2D_ARG_TRIANGLE_IN, BL_STROKE_CAP_TRIANGLE_REV},
 	{0, 0}
 };
 static const B2D_KEYWORD kw_miter_fallback[] = {
@@ -112,6 +123,30 @@ static REBCNT b2d_extend_mode(REBSER *cmds, REBCNT *index) {
 		return (REBCNT)arg.int64;
 	}
 	return BL_EXTEND_MODE_REPEAT;
+}
+
+
+// A line cap at *index: a keyword or an integer (BLStrokeCap). A word which
+// is also a command name (`triangle`) followed by a pair is that command, so
+// it is left for it.
+static REBOOL line_cap(REBSER *cmds, REBCNT *index, REBINT *cap) {
+	RXIARG arg;
+	REBCNT start = *index, cmd;
+	if (b2d_fetch_keyword(cmds, index, kw_line_cap, cap)) {
+		if (fetch_word(cmds, start, Blend2d_cmd_words, &cmd)
+		 && RXT_PAIR == RL_GET_VALUE(cmds, *index, &arg)) {
+			*index = start;
+			return FALSE;
+		}
+		return TRUE;
+	}
+	if (RXT_INTEGER == RL_GET_VALUE_RESOLVED(cmds, *index, &arg)
+	 && arg.int64 >= 0 && arg.int64 <= BL_STROKE_CAP_MAX_VALUE) {
+		*cap = (REBINT)arg.int64;
+		(*index)++;
+		return TRUE;
+	}
+	return FALSE;
 }
 
 
@@ -591,21 +626,16 @@ COMMAND cmd_blend2d_draw(RXIFRM *frm, void *reb_ctx) {
 
 
 		case W_BLEND2D_CMD_LINE_CAP:
-
-			//TODO: use words instead of integers?
-			RESOLVE_INT_ARG(0);
-			cap = arg[0].int64;
-			if (cap < 0 || cap > BL_STROKE_CAP_MAX_VALUE) goto error; // invalid cap value
-
-			RESOLVE_INT_ARG_OPTIONAL(1); // end cap
-			if (RXT_INTEGER == type) {
-				bl_context_set_stroke_cap(&ctx, BL_STROKE_CAP_POSITION_START, (uint32_t)cap);
-				cap = arg[1].int64;
-				if (cap < 0 || cap > BL_STROKE_CAP_MAX_VALUE) goto error; // invalid cap value
-				bl_context_set_stroke_cap(&ctx, BL_STROKE_CAP_POSITION_END, (uint32_t)cap);
+			// NOTE: the caps used to be taken only as integers.
+			if (!line_cap(cmds, &index, &kw)) goto error;
+			cap = kw;
+			// the optional cap of the end, when it is different
+			if (line_cap(cmds, &index, &kw)) {
+				bl_context_set_stroke_cap(&ctx, BL_STROKE_CAP_POSITION_START, (BLStrokeCap)cap);
+				bl_context_set_stroke_cap(&ctx, BL_STROKE_CAP_POSITION_END,   (BLStrokeCap)kw);
 			}
 			else {
-				bl_context_set_stroke_caps(&ctx, (uint32_t)cap);
+				bl_context_set_stroke_caps(&ctx, (BLStrokeCap)cap);
 			}
 			break;
 

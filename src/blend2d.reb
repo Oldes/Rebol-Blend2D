@@ -170,7 +170,15 @@ words: [
 		;- line-join:
 		miter
 		bevel
-		round
+		round        ; also a line-cap
+		miter-round  ; the same as `miter round`
+		miter-revert ; the same as `miter bevel`
+		;- line-cap (`round` is listed with line-join):
+		butt
+		square
+		round-in
+		triangle     ; also a command name
+		triangle-in
 		;- arc types:
 		pie
 		closed ; same as pie
