@@ -98,16 +98,16 @@ REBOOL b2d_spline_command(BLPathCore *path, REBSER *cmds, REBCNT *index_io)
 
 	type = RL_GET_VALUE_RESOLVED(cmds, index, &arg[0]);
 	if (RXT_VECTOR == type) {
-		REBSER *vect = (REBSER *)arg[0].vector.series;
-		REBCNT  info = arg[0].vector.info;
-		REBCNT  ind  = arg[0].vector.index;
+		REBDEC *data;
+		REBCNT  num = b2d_vector_f64(&arg[0], &data) >> 1; // 2 values per point
 
 		index++;
-		if (!RXI_VECTOR_FLOAT(info) || RXI_VECTOR_BITS(info) != 64) goto error;
+		// NOTE: the position used to be subtracted from the tail unchecked.
+		if (num == 0) goto error; // another type, or not even one point
 
 		// Used where it is - the solver only reads the coordinates.
-		pts.xy       = (REBDEC *)SERIES_DATA(vect) + ind;
-		pts.count    = (SERIES_TAIL(vect) - ind) >> 1; // 2 values per point
+		pts.xy       = data;
+		pts.count    = num;
 		pts.capacity = 0;
 	}
 	else if (RXT_BLOCK == type) {

@@ -178,16 +178,9 @@ static REBOOL points_to_path(BLPathCore *path, REBSER *cmds, REBCNT *index) {
 		return TRUE;
 	}
 	if (type == RXT_VECTOR) {
-		REBSER *vect = (REBSER*)a.vector.series;
-		REBCNT  ind  = a.vector.index;
-		REBCNT  num;
 		REBDEC *data;
-		if (!RXI_VECTOR_FLOAT(a.vector.info) || RXI_VECTOR_BITS(a.vector.info) != 64) return FALSE;
-		// the position may be past the tail (a vector shortened after it was
-		// taken) - never subtract it blindly
-		num = (ind < SERIES_TAIL(vect) ? SERIES_TAIL(vect) - ind : 0) >> 1; // 2 values per point
+		REBCNT  num = b2d_vector_f64(&a, &data) >> 1; // 2 values per point
 		if (num == 0) return FALSE;
-		data = (REBDEC*)SERIES_DATA(vect) + ind;
 		bl_path_move_to(path, data[0], data[1]);
 		while (--num > 0) {
 			data += 2;
@@ -600,17 +593,14 @@ COMMAND cmd_blend2d_draw(RXIFRM *frm, void *reb_ctx) {
 				else if (RXT_VECTOR == type) {
 					// a vector of 64bit decimal coordinates, followed by a
 					// vector of 32bit integer point indexes (edges)
-					REBSER *ser_points = (REBSER*)arg[0].vector.series;
-					REBCNT  info       = arg[0].vector.info;
-					REBCNT  ind        = arg[0].vector.index;
-					REBDEC *points;
+					REBDEC *points = NULL;
 					REBINT *edges;
 					REBINT  cnt_points, cnt_edges, prev = 0;
 					REBSER *ser_edges;
+					REBCNT  info, ind;
 
-					if (!RXI_VECTOR_FLOAT(info) || RXI_VECTOR_BITS(info) != 64) goto error;
-					points     = (REBDEC*)SERIES_DATA(ser_points) + ind;
-					cnt_points = (REBINT)(SERIES_TAIL(ser_points) - ind);
+					cnt_points = (REBINT)b2d_vector_f64(&arg[0], &points);
+					if (cnt_points < 2) goto error; // not even one point
 
 					RESOLVE_ARG(0);
 					if (RXT_VECTOR != type) goto error;
@@ -618,6 +608,8 @@ COMMAND cmd_blend2d_draw(RXIFRM *frm, void *reb_ctx) {
 					info      = arg[0].vector.info;
 					ind       = arg[0].vector.index;
 					if (RXI_VECTOR_FLOAT(info) || RXI_VECTOR_BITS(info) != 32 || !RXI_VECTOR_SIGNED(info)) goto error;
+					// the position may be past the tail as well
+					if (ind >= SERIES_TAIL(ser_edges)) goto error;
 					edges     = (REBINT*)SERIES_DATA(ser_edges) + ind;
 					cnt_edges = (REBINT)(SERIES_TAIL(ser_edges) - ind);
 
@@ -795,15 +787,12 @@ COMMAND cmd_blend2d_draw(RXIFRM *frm, void *reb_ctx) {
 				index--; // the last resolved value is not a pair anymore
 			}
 			else if (type == RXT_VECTOR) {
-				REBSER *vect = (REBSER*)arg[0].vector.series;
-				REBCNT  info = arg[0].vector.info;
-				REBCNT  ind  = arg[0].vector.index;
-				REBCNT  num;
 				REBDEC *data;
-
-				if (!RXI_VECTOR_FLOAT(info) || RXI_VECTOR_BITS(info) != 64) goto error;
-				num  = (SERIES_TAIL(vect) - ind) >> 1;        // 2 values per point
-				data = (REBDEC*)SERIES_DATA(vect) + ind;      // the value may not be at head
+				REBCNT  num = b2d_vector_f64(&arg[0], &data) >> 1; // 2 values per point
+				// NOTE: the position used to be subtracted from the tail
+				// unchecked, so a vector shortened after it was taken was read
+				// past its end for about 2 billion points.
+				if (num == 0) goto error; // not even one point
 
 				while (num-- > 0) {
 					point[0] = data[0];
@@ -851,15 +840,9 @@ COMMAND cmd_blend2d_draw(RXIFRM *frm, void *reb_ctx) {
 				}
 			}
 			else if (RXT_VECTOR == type) {
-				REBSER *vect = (REBSER*)arg[0].vector.series;
-				REBCNT  info = arg[0].vector.info;
-				REBCNT  ind  = arg[0].vector.index;
-				REBCNT  num;
 				REBDEC *data;
-
-				if (!RXI_VECTOR_FLOAT(info) || RXI_VECTOR_BITS(info) != 64) goto error;
-				num  = (SERIES_TAIL(vect) - ind) / 6;    // 6 values per triangle (3 points)
-				data = (REBDEC*)SERIES_DATA(vect) + ind;
+				REBCNT  num = b2d_vector_f64(&arg[0], &data) / 6; // 6 values per triangle (3 points)
+				if (num == 0) goto error; // not even one triangle
 
 				while (num-- > 0) {
 					DRAW_GEOMETRY(ctx, BL_GEOMETRY_TYPE_TRIANGLE, data);

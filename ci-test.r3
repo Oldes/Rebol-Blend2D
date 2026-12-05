@@ -872,6 +872,44 @@ group "draw: blocks and set-words between commands"
 ]
 
 ;;=============================================================================
+group "draw: vector arguments"
+;;=============================================================================
+;; NOTE: the position of a vector used to be subtracted from its tail
+;; unchecked, so one positioned past the tail (a vector cleared after the
+;; position was taken) was read far past its end. Such an argument, and one
+;; with not even one point, is skipped and the evaluation continues.
+empty-v: make vector! [f64! 0]
+one-v:   #(f64! [1.0])
+stale-v: at v: #(f64! [0.0 0.0 8.0 8.0 0.0 8.0 8.0 0.0 1.0 1.0 0.0 0.0]) 3
+clear v
+
+foreach [label vec] reduce ["an empty vector" empty-v  "a single number" one-v  "a position past the tail" stale-v][
+	foreach cmd [line polygon point triangle spline][
+		;; NOTE: only the dialect is composed - a `compose/deep` of the whole
+		;; test would evaluate the `(px d 4 4)` paren before the draw.
+		blk: compose [(cmd) (vec) pen off fill 255.0.0 box 0x0 8x8]
+		--test-- ajoin [mold cmd " with " label " is skipped"] [
+			d: draw 8x8 blk
+			is? (px d 4 4) 255.0.0
+		]
+	]
+]
+--test-- "a line mesh: a vector of points and one of edges" [
+	d: draw 16x16 [clear-all pen 255.0.0 line-width 4 line #(f64! [0 8 16 8]) #(i32! [0 1])]
+	is? (px d 8 8) 255.0.0
+]
+--test-- "a line mesh with edges positioned past the tail is skipped" [
+	e: at w: #(i32! [0 1 0 1]) 3
+	clear w
+	d: draw 16x16 compose [clear-all pen 255.0.0 line-width 4 line #(f64! [0 8 16 8]) (e) fill 0.0.255 fill-all]
+	is? (px d 8 8) 0.0.255
+]
+--test-- "points from a vector at a position" [
+	d: draw 16x16 compose [clear-all pen off fill 255.0.0 point-size 4 point (at #(f64! [99 99 4 4]) 3)]
+	all [(px d 4 4) == 255.0.0  0 == pa d 0 0]
+]
+
+;;=============================================================================
 group "draw: clipping, clearing and the matrix"
 ;;=============================================================================
 

@@ -65,6 +65,10 @@ typedef struct {
 // and *index is advanced past it; otherwise nothing is consumed.
 REBOOL b2d_fetch_keyword(REBSER *cmds, REBCNT *index, const B2D_KEYWORD *table, REBINT *value);
 
+// The values of an #(f64!) vector argument from its position: their count
+// (0 when it is of another type or positioned at or past its tail).
+REBCNT b2d_vector_f64(RXIARG *arg, REBDEC **data);
+
 //== log level ================================================================
 // How an invalid command is reported (see `set-log-level`).
 enum {

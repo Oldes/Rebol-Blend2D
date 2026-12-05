@@ -92,6 +92,20 @@ REBSER* b2d_file_arg(RXIARG *arg, REBCNT type) {
 }
 
 
+// The values of an #(f64!) vector argument from its position: their count,
+// and `data` pointing at the first one. 0 when the vector is of another type,
+// or its position is at or past its tail - a vector shortened after the
+// position was taken - so the position is never subtracted blindly.
+REBCNT b2d_vector_f64(RXIARG *arg, REBDEC **data) {
+	REBSER *ser = (REBSER*)arg->vector.series;
+	REBCNT  ind = arg->vector.index;
+	if (!RXI_VECTOR_FLOAT(arg->vector.info) || RXI_VECTOR_BITS(arg->vector.info) != 64) return 0;
+	if (ser == NULL || ind >= SERIES_TAIL(ser)) return 0;
+	*data = (REBDEC*)SERIES_DATA(ser) + ind;
+	return SERIES_TAIL(ser) - ind;
+}
+
+
 //== log level ================================================================
 
 int  b2d_log_level = B2D_LOG_SILENT;
