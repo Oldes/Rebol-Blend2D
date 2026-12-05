@@ -611,6 +611,54 @@ group "draw: splines"
 ]
 
 ;;=============================================================================
+group "draw: blocks and set-words between commands"
+;;=============================================================================
+;; As in Red: a block is drawn as if its commands were in its place (the state
+;; is not isolated), and a set-word is skipped.
+
+--test-- "a block between commands" [
+	(draw 16x16 [[fill 255.0.0 box 0x0 8x8] box 8x8 8x8])
+	== draw 16x16 [fill 255.0.0 box 0x0 8x8 box 8x8 8x8]
+]
+--test-- "a block does not isolate the state" [
+	d: draw 16x16 [[fill 255.0.0] box 4x4 8x8]
+	is? (px d 8 8) 255.0.0
+]
+--test-- "nested and empty blocks" [
+	(draw 16x16 [[] [[fill 255.0.0] [] [box 0x0 8x8]]])
+	== draw 16x16 [fill 255.0.0 box 0x0 8x8]
+]
+--test-- "a block of commands from compose" [
+	cmds: [fill 255.0.0 box 0x0 8x8]
+	(draw 16x16 compose/only [(cmds) box 8x8 4x4]) == draw 16x16 [fill 255.0.0 box 0x0 8x8 box 8x8 4x4]
+]
+--test-- "a block of commands from a variable" [
+	sq: [box 0x0 4x4]
+	all [
+		(draw 16x16 [fill 255.0.0 sq translate 8x8 sq])
+		== draw 16x16 [fill 255.0.0 box 0x0 4x4 translate 8x8 box 0x0 4x4]
+		(draw 16x16 [fill 255.0.0 :sq]) == draw 16x16 [fill 255.0.0 box 0x0 4x4]
+	]
+]
+--test-- "a variable which is not a block is not a command" [
+	n: 42
+	(draw 16x16 [fill 255.0.0 n box 0x0 4x4]) == draw 16x16 [fill 255.0.0 box 0x0 4x4]
+]
+--test-- "set-words are skipped" [
+	(draw 16x16 [start: fill 255.0.0 here: box 0x0 8x8 end:])
+	== draw 16x16 [fill 255.0.0 box 0x0 8x8]
+]
+--test-- "a block argument is still taken by its command" [
+	(draw 16x16 [fill 255.0.0 shape [move 0x0 line 8x0 8x8 close]])
+	== draw 16x16 [fill 255.0.0 polygon 0x0 8x0 8x8]
+]
+--test-- "a block which contains itself is stopped" [
+	loop-blk: [fill 255.0.0 fill-all loop-blk]
+	d: draw 8x8 loop-blk
+	is? (px d 4 4) 255.0.0
+]
+
+;;=============================================================================
 group "draw: clipping, clearing and the matrix"
 ;;=============================================================================
 
@@ -1040,6 +1088,10 @@ b2d/set-log-level 2
 --test-- "error: a font which cannot be loaded" [
 	m: thrown [draw 40x40 [font %no-such-font.ttf]]
 	all [string? m  find m "font"  true]
+]
+--test-- "error: inside a block between commands" [
+	m: thrown [draw 8x8 [fill 255.0.0 [box foo]]]
+	all [string? m  find m "box foo"  true]
 ]
 --test-- "error: a valid draw is no error" [
 	image? draw 8x8 [fill 255.0.0 box 1x1 4x4 shape [move 1x1 line 2x2 close]]

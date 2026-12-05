@@ -128,6 +128,8 @@ An invalid command (an unknown word, or arguments which do not fit) is skipped, 
 
 A keyword argument (written here as 'word) is a word or a lit-word: `pie` and `'pie` are the same. It is recognized before it would be evaluated, so a native or a variable named the same does not hide it. A word whose value is a keyword is also taken as that keyword; a get-word is always just its value (so a keyword when its value is one, even when it is named like a keyword itself). Where noted, an integer (the value of the Blend2D enumeration) is taken as well. A word which is not a keyword valid at that position makes the command skipped, or is left for what follows when the keyword is optional.
 
+Between the commands there may be blocks and set-words (as in Red): a block is drawn as if its commands were written in its place (the state is not isolated), and a set-word only marks a position in the block, so it is skipped. The block may be kept in a variable: a word (which is not a command name) or a get-word whose value is a block is the same.
+
 Nothing is filled or stroked until a fill or a pen is set.
 
 ## State Attributes (setup before drawing)

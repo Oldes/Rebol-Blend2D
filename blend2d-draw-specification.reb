@@ -17,6 +17,12 @@ Rebol [
 ;; the command skipped, or is left for what follows when the keyword is
 ;; optional.
 
+;; Between the commands there may be blocks and set-words (as in Red): a block
+;; is drawn as if its commands were written in its place (the state is not
+;; isolated), and a set-word only marks a position in the block, so it is
+;; skipped. The block may be kept in a variable: a word (which is not a command
+;; name) or a get-word whose value is a block is the same.
+
 ;; Nothing is filled or stroked until a fill or a pen is set.
 
 ;- State Attributes (setup before drawing) -------------------------------------

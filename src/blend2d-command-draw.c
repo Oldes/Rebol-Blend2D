@@ -108,6 +108,22 @@ static REBCNT b2d_extend_mode(REBSER *cmds, REBCNT *index) {
 }
 
 
+// How deep blocks between the commands may be nested.
+#define MAX_BLOCK_DEPTH 64
+
+// A block of commands at the position: a block, or a word (which is not a
+// command) or a get-word whose value is a block - so a block of commands may
+// be kept in a variable and reused.
+static REBOOL fetch_block(REBSER *cmds, REBCNT index, RXIARG *blk) {
+	REBCNT type = RL_GET_VALUE(cmds, index, blk);
+	if (type == RXT_BLOCK) return TRUE;
+	if (type == RXT_GET_WORD || (type == RXT_WORD && !RL_FIND_WORD(Blend2d_cmd_words, blk->int32a))) {
+		return RXT_BLOCK == RL_GET_VALUE_RESOLVED(cmds, index, blk);
+	}
+	return FALSE;
+}
+
+
 // The first argument is either an image! to draw into, or a pair! - the size
 // of a new image. Either way the frame's first slot is left holding the image
 // which the command returns.
@@ -168,6 +184,9 @@ COMMAND cmd_blend2d_draw(RXIFRM *frm, void *reb_ctx) {
 	REBOOL  has_fill = FALSE, has_stroke = FALSE;
 	REBOOL  has_font = FALSE; // a font was loaded
 	REBOOL  stopped  = FALSE; // an invalid command stopped the evaluation (see the log level)
+	// the positions to return to after the blocks between the commands
+	struct { REBSER *series; REBCNT index; } nested[MAX_BLOCK_DEPTH];
+	REBCNT  depth = 0;
 	REBINT  kw; // a keyword's value
 	REBDEC  offset, sz, width;
 	REBDEC  font_size = 10.0;
@@ -202,7 +221,35 @@ COMMAND cmd_blend2d_draw(RXIFRM *frm, void *reb_ctx) {
 	cmds  = RXA_SERIES(frm, 2);
 	index = RXA_INDEX(frm, 2);
 
-	while (index < SERIES_TAIL(cmds)) {
+	for (;;) {
+		if (index >= SERIES_TAIL(cmds)) {
+			// the end of a block between the commands: back to the one it was in
+			if (depth == 0) break;
+			depth--;
+			cmds  = nested[depth].series;
+			index = nested[depth].index;
+			continue;
+		}
+		// Between the commands (as in Red): a block (also from a variable) is
+		// drawn as if its commands were here - the state is not isolated -
+		// and a set-word only marks a position in the block, so it is skipped.
+		type = RL_GET_VALUE(cmds, index, &arg[0]);
+		if (type == RXT_SET_WORD) { index++; continue; }
+		if (fetch_block(cmds, index, &arg[0])) {
+			index++;
+			if (depth >= MAX_BLOCK_DEPTH) {
+				// too deep (or a block which contains itself)
+				cmd = 0;
+				cmd_pos = index;
+				goto error;
+			}
+			nested[depth].series = cmds;
+			nested[depth].index  = index;
+			depth++;
+			cmds  = (REBSER*)arg[0].series;
+			index = arg[0].index;
+			continue;
+		}
 		if (!fetch_word(cmds, index++, Blend2d_cmd_words, &cmd)) {
 			trace("expected word as a command!");
 			// resume right after the value which is not a command
