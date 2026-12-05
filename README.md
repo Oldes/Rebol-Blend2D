@@ -130,7 +130,7 @@ A keyword argument (written here as 'word) is a word or a lit-word: `pie` and `'
 
 Between the commands there may be blocks and set-words (as in Red): a block is drawn as if its commands were written in its place (the state is not isolated), and a set-word only marks a position in the block, so it is skipped. The block may be kept in a variable: a word (which is not a command name) or a get-word whose value is a block is the same.
 
-Nothing is filled or stroked until a fill or a pen is set.
+Shapes are stroked by default (black, 1 wide); nothing is filled until a fill is set.
 
 ## State Attributes (setup before drawing)
 
@@ -171,7 +171,7 @@ fill color
 
 ### `pen`
 
-Set stroke color or pattern, or turn the stroking off, for subsequent shapes (no stroke by default)
+Set stroke color or pattern, or turn the stroking off, for subsequent shapes (black by default)
 
 ```rebol
 pen color
@@ -194,7 +194,7 @@ Set line width for subsequent stroking
 line-width width
 ```
 
-* `width` `number!` Line thickness in user units; 0 turns the stroking off, any other width turns it on
+* `width` `number!` Line thickness in user units (1 by default; 0 draws no stroke, but does not turn the pen off)
 
 ### `line-join`
 

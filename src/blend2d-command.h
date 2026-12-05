@@ -187,8 +187,10 @@ int BLFontFace_mold(REBHOB *hob, REBSER *str);
 #define ARG_X(n) (arg[n].pair.x)
 #define ARG_Y(n) (arg[n].pair.y)
 
+// Expects `has_fill`, `has_stroke` and `stroke_width` in scope; a width of 0
+// draws no stroke (the pen stays on).
 #define DRAW_GEOMETRY(ctx, mode, data) \
-	if (has_fill  ) bl_context_fill_geometry  (&ctx, mode, data); \
-	if (has_stroke) bl_context_stroke_geometry(&ctx, mode, data);
+	if (has_fill) bl_context_fill_geometry(&ctx, mode, data); \
+	if (has_stroke && stroke_width > 0) bl_context_stroke_geometry(&ctx, mode, data);
 
 #endif // BLEND2D_COMMAND_H

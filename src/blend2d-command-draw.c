@@ -181,7 +181,11 @@ COMMAND cmd_blend2d_draw(RXIFRM *frm, void *reb_ctx) {
 	REBCNT  index, cmd_pos = 0, cmd = 0, type, mode, count, i;
 	REBCNT  err = BL_SUCCESS;
 	REBI64  cap;
-	REBOOL  has_fill = FALSE, has_stroke = FALSE;
+	// Shapes are stroked by default (black, 1 wide - Blend2D's defaults), like
+	// in AGG; nothing is filled until a fill is set.
+	// NOTE: nothing used to be stroked until a pen or a line width was set.
+	REBOOL  has_fill = FALSE, has_stroke = TRUE;
+	REBDEC  stroke_width = 1.0; // 0 draws no stroke, but the pen stays on
 	REBOOL  has_font = FALSE; // a font was loaded
 	REBOOL  stopped  = FALSE; // an invalid command stopped the evaluation (see the log level)
 	// the positions to return to after the blocks between the commands
@@ -382,7 +386,11 @@ COMMAND cmd_blend2d_draw(RXIFRM *frm, void *reb_ctx) {
 
 
 		case W_BLEND2D_CMD_LINE:
-			if (has_stroke) {
+			// The arguments are taken also when nothing is stroked.
+			// NOTE: they used to be left in the block, where they were then
+			// skipped as values which are not commands.
+			{
+				bl_path_reset(&path);
 				RESOLVE_ARG(0)
 				if (RXT_PAIR == type) {
 					bl_path_move_to(&path, (double)arg[0].pair.x, (double)arg[0].pair.y);
@@ -445,7 +453,7 @@ COMMAND cmd_blend2d_draw(RXIFRM *frm, void *reb_ctx) {
 					}
 				}
 				else goto error;
-				bl_context_stroke_path_d(&ctx, &origin, &path);
+				if (has_stroke && stroke_width > 0) bl_context_stroke_path_d(&ctx, &origin, &path);
 				bl_path_reset(&path);
 			}
 			break;
@@ -453,16 +461,13 @@ COMMAND cmd_blend2d_draw(RXIFRM *frm, void *reb_ctx) {
 
 		case W_BLEND2D_CMD_LINE_WIDTH:
 
+			// Only the width: it does not turn the pen on or off.
+			// NOTE: 0 used to turn the pen off, and any other width on again.
 			RESOLVE_NUMBER_ARG(0, 0)
 			width = doubles[0];
-
-			if (width == 0) {
-				has_stroke = FALSE;
-			}
-			else {
-				has_stroke = TRUE;
-				bl_context_set_stroke_width(&ctx, width);
-			}
+			if (width < 0) goto error;
+			stroke_width = width;
+			if (width > 0) bl_context_set_stroke_width(&ctx, width);
 			break;
 
 
@@ -520,7 +525,7 @@ COMMAND cmd_blend2d_draw(RXIFRM *frm, void *reb_ctx) {
 				index += 3;
 			}
 			if (has_fill  ) bl_context_fill_path_d  (&ctx, &origin, &path);
-			if (has_stroke) bl_context_stroke_path_d(&ctx, &origin, &path);
+			if (has_stroke && stroke_width > 0) bl_context_stroke_path_d(&ctx, &origin, &path);
 
 			bl_path_reset(&path);
 			break;

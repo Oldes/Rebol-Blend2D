@@ -300,7 +300,7 @@ group "draw: geometry"
 	all [(px d 4 4) == 255.0.0  0 == pa d 0 0]
 ]
 --test-- "ellipse"    [
-	d: draw 8x8 [clear-all fill 255.0.0 ellipse 0x0 8x8]
+	d: draw 8x8 [clear-all pen off fill 255.0.0 ellipse 0x0 8x8]
 	all [(px d 4 4) == 255.0.0  0 == pa d 0 0]
 ]
 --test-- "triangle"   [
@@ -336,9 +336,32 @@ group "draw: geometry"
 	d: draw 16x16 [clear-all pen 255.0.0 line-width 3 line [0x8 16x8]]
 	0 < pa d 8 8
 ]
---test-- "line-width 0 turns the stroke off" [
+--test-- "line-width 0 draws no stroke" [
 	d: draw 16x16 [clear-all pen 255.0.0 line-width 0 line 0x8 16x8]
 	0 == pa d 8 8
+]
+;; NOTE: nothing used to be stroked until a pen or a line width was set, and
+;; `line-width` turned the pen on (0 turned it off).
+--test-- "shapes are stroked by default" [
+	d: draw 16x16 [clear-all box 2x2 10x10]
+	all [0 < pa d 2 8  0 == pa d 8 8  (px d 2 8) == 0.0.0]
+]
+--test-- "nothing is filled by default" [
+	0 == pa draw 16x16 [clear-all pen off box 2x2 10x10] 8 8
+]
+--test-- "line-width does not turn the pen on" [
+	d: draw 16x16 [clear-all pen off line-width 3 line 0x8 16x8]
+	0 == pa d 8 8
+]
+--test-- "the pen stays on after line-width 0" [
+	d: draw 16x16 [clear-all pen 255.0.0 line-width 0 line-width 3 line 0x8 16x8]
+	is? (px d 8 8) 255.0.0
+]
+--test-- "a line takes its points also when nothing is stroked" [
+	b2d/set-log-level 2
+	r: try [draw 16x16 [pen off line 0x8 16x8 line [0x4 4x4]]]
+	b2d/set-log-level 0
+	image? r
 ]
 --test-- "line-join and line-cap are accepted" [
 	image? draw 16x16 [pen 255.0.0 line-width 4 line-join round line-cap 1 line 2x2 14x14]
@@ -369,8 +392,8 @@ group "draw: styles"
 ;; scratch buffer (`box` with two radii writes there), so the same gradient
 ;; could come out differently.
 --test-- "a radial gradient does not depend on the commands before it" [
-	a: draw 16x16 [fill radial 255.0.0 0 0.0.255 1 8x8 8x8 8 fill-all]
-	b: draw 16x16 [box 0x0 1x1 5 99 fill radial 255.0.0 0 0.0.255 1 8x8 8x8 8 fill-all]
+	a: draw 16x16 [pen off fill radial 255.0.0 0 0.0.255 1 8x8 8x8 8 fill-all]
+	b: draw 16x16 [pen off box 0x0 1x1 5 99 fill radial 255.0.0 0 0.0.255 1 8x8 8x8 8 fill-all]
 	a == b
 ]
 --test-- "a radial gradient is accepted"  [image? draw 16x16 [fill radial  255.0.0 0.0 0.0.255 1.0 8x8 8x8 8 fill-all]]
@@ -687,11 +710,11 @@ group "draw: clipping, clearing and the matrix"
 	255 == pa d 7 7
 ]
 --test-- "translate moves the drawing" [
-	d: draw 8x8 [clear-all translate 4x4 fill 255.0.0 box 0x0 2x2]
+	d: draw 8x8 [clear-all pen off translate 4x4 fill 255.0.0 box 0x0 2x2]
 	all [(px d 4 4) == 255.0.0  0 == pa d 0 0]
 ]
 --test-- "reset-matrix puts it back" [
-	d: draw 8x8 [clear-all translate 4x4 reset-matrix fill 255.0.0 box 0x0 2x2]
+	d: draw 8x8 [clear-all pen off translate 4x4 reset-matrix fill 255.0.0 box 0x0 2x2]
 	(px d 0 0) == 255.0.0
 ]
 --test-- "scale is accepted as a number and as a pair" [
@@ -746,7 +769,7 @@ group "draw: images"
 ;; NOTE: the size of a scaled blit used to be counted twice, so the command
 ;; which followed it was swallowed.
 --test-- "a command after a scaled blit is still evaluated" [
-	d: draw 8x8 [clear-all image src 0x0 8x8 fill 255.0.0 box 0x0 2x2]
+	d: draw 8x8 [clear-all image src 0x0 8x8 pen off fill 255.0.0 box 0x0 2x2]
 	is? (px d 0 0) 255.0.0
 ]
 --test-- "a released image handle does not stop the evaluation" [
@@ -781,7 +804,7 @@ group "draw: error recovery"
 ;; NOTE: when the very first value was not a command, the evaluation used to
 ;; restart from the head of the series instead of the position it was given at.
 --test-- "draw starts where the block is positioned" [
-	blk: [fill 255.0.0 box 0x0 8x8  99  fill 0.255.0 box 0x0 2x2]
+	blk: [fill 255.0.0 box 0x0 8x8  99  pen off fill 0.255.0 box 0x0 2x2]
 	im: make image! 8x8
 	draw im find blk 99
 	all [(px im 1 1) == 0.255.0  (px im 5 5) == 255.255.255]
@@ -1118,7 +1141,7 @@ b2d/set-log-level 0
 group "Image codecs"
 ;;=============================================================================
 
-sample: draw 4x4 [clear-all fill 255.0.0 box 0x0 2x2 fill 0.255.0 box 2x2 4x4]
+sample: draw 4x4 [clear-all pen off fill 255.0.0 box 0x0 2x2 fill 0.255.0 box 2x2 4x4]
 
 --test-- "codecs lists the four formats" [
 	did all [block? c: b2d/codecs  4 = length? c  find c 'png  find c 'qoi]

@@ -23,7 +23,8 @@ Rebol [
 ;; skipped. The block may be kept in a variable: a word (which is not a command
 ;; name) or a get-word whose value is a block is the same.
 
-;; Nothing is filled or stroked until a fill or a pen is set.
+;; Shapes are stroked by default (black, 1 wide); nothing is filled until a
+;; fill is set.
 
 ;- State Attributes (setup before drawing) -------------------------------------
 fill:
@@ -67,7 +68,7 @@ fill-pen: [
 ]
 
 pen: [
-    "Set stroke color or pattern, or turn the stroking off, for subsequent shapes (no stroke by default)"
+    "Set stroke color or pattern, or turn the stroking off, for subsequent shapes (black by default)"
     color [
         tuple!  "RGBA color value"
         logic!  "false=disabled (true changes nothing)"
@@ -88,7 +89,7 @@ pen: [
 
 line-width: [
     "Set line width for subsequent stroking"
-    width [number! "Line thickness in user units; 0 turns the stroking off, any other width turns it on"]
+    width [number! "Line thickness in user units (1 by default; 0 draws no stroke, but does not turn the pen off)"]
 ]
 
 line-join: [
