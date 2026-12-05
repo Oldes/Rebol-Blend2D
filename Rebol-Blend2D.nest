@@ -111,6 +111,7 @@ r3-extension: [
 		%src/blend2d-command-font.c
 		%src/blend2d-command-image.c
 		%src/blend2d-command-info.c
+		%src/blend2d-command-log.c
 		%src/blend2d-command-set-threads.c
 		%src/blend2d-command-spline.c
 		%src/blend2d-spline.cpp

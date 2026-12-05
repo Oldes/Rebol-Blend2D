@@ -27,10 +27,9 @@ static const B2D_KEYWORD kw_arc_flag[] = {
 
 
 // Evaluates the path dialect of `cmds` (starting at `index`) into `path`.
-// Returns 0 when everything was understood, 1 when at least one command was
-// skipped - evaluation itself never stops on a bad command, it resumes at the
-// next word which names one.
-REBCNT b2d_init_path_from_block(BLPathCore *path, REBSER *cmds, REBCNT index) {
+// A bad command is skipped and the evaluation resumes at the next word which
+// names one - unless the log level says to stop, then FALSE is returned.
+REBOOL b2d_init_path_from_block(BLPathCore *path, REBSER *cmds, REBCNT index, const char *dialect) {
 	REBCNT cmd = 0, type, cmd_pos = 0;
 	REBOOL sweepFlag, largeFlag;
 	REBINT kw, flags;
@@ -45,12 +44,14 @@ REBCNT b2d_init_path_from_block(BLPathCore *path, REBSER *cmds, REBCNT index) {
 			// NOTE: the position used to stay 0 when the very first value was
 			// not a command, so the evaluation restarted from the series' head
 			// instead of the position the block was given at.
+			cmd = 0;
 			cmd_pos = index;
 			goto error;
 		}
 	process_cmd: // reached from the error loop, which skips values until it finds a command
 
 		cmd_pos = index; // used to report the error position
+		if (b2d_log_level >= B2D_LOG_DEBUG) b2d_trace_command(dialect, cmds, cmd_pos - 1);
 		debug_print("path cmd index: %u cmd: %u\n", index, cmd);
 		switch (cmd) {
 
@@ -149,6 +150,7 @@ REBCNT b2d_init_path_from_block(BLPathCore *path, REBSER *cmds, REBCNT index) {
 
 		default:
 			debug_print("unknown path command.. index: %u\n", index);
+			cmd = 0; // a word of the other dialect
 			goto error;
 		} // switch end
 		continue;
@@ -157,15 +159,16 @@ REBCNT b2d_init_path_from_block(BLPathCore *path, REBSER *cmds, REBCNT index) {
 		// A bad command does not stop the evaluation; the remaining ones may
 		// still be processed.
 		debug_print("path command error at index... %u\n", cmd_pos);
+		if (b2d_report_error(dialect, cmds, cmd_pos, index, cmd != 0)) return FALSE;
 		index = cmd_pos;
 		while (index < SERIES_TAIL(cmds)) {
 			if (fetch_word(cmds, index++, Blend2d_cmd_words, &cmd)) {
 				goto process_cmd;
 			}
 		}
-		return 1;
+		return TRUE;
 	} // while end
-	return 0;
+	return TRUE;
 }
 
 
@@ -179,7 +182,10 @@ COMMAND cmd_blend2d_path(RXIFRM *frm, void *ctx) {
 	debug_print("New path handle: %u data: %p\n", hob->sym, (void*)hob->data);
 	bl_path_init(path);
 
-	b2d_init_path_from_block(path, RXA_SERIES(frm, 1), RXA_INDEX(frm, 1));
+	if (!b2d_init_path_from_block(path, RXA_SERIES(frm, 1), RXA_INDEX(frm, 1), "path")) {
+		// the handle is not referenced, so the GC releases it
+		RETURN_ERROR(b2d_error);
+	}
 
 	RETURN_HANDLE(hob);
 }

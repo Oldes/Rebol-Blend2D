@@ -166,6 +166,8 @@ COMMAND cmd_blend2d_draw(RXIFRM *frm, void *reb_ctx) {
 	REBCNT  err = BL_SUCCESS;
 	REBI64  cap;
 	REBOOL  has_fill = FALSE, has_stroke = FALSE;
+	REBOOL  has_font = FALSE; // a font was loaded
+	REBOOL  stopped  = FALSE; // an invalid command stopped the evaluation (see the log level)
 	REBINT  kw; // a keyword's value
 	REBDEC  offset, sz, width;
 	REBDEC  font_size = 10.0;
@@ -207,12 +209,14 @@ COMMAND cmd_blend2d_draw(RXIFRM *frm, void *reb_ctx) {
 			// NOTE: the position used to stay 0 when the very first value was
 			// not a command, so the evaluation restarted from the series' head
 			// instead of the position the block was given at.
+			cmd = 0;
 			cmd_pos = index;
 			goto error;
 		}
 	process_cmd: // reached from the error loop, which skips values until it finds a command
 
 		cmd_pos = index; // used to report the error position
+		if (b2d_log_level >= B2D_LOG_DEBUG) b2d_trace_command("draw", cmds, cmd_pos - 1);
 		debug_print("cmd index: %u cmd: %u\n", index, cmd);
 		switch (cmd) {
 
@@ -710,7 +714,9 @@ COMMAND cmd_blend2d_draw(RXIFRM *frm, void *reb_ctx) {
 
 
 		case W_BLEND2D_CMD_FONT:
+			// No font after a font which failed - not the one loaded before it.
 			bl_font_reset(&font);
+			has_font = FALSE;
 			type = RL_GET_VALUE_RESOLVED(cmds, index++, &arg[0]);
 			if (type == RXT_HANDLE) {
 				if (!VAL_IS_HANDLE(arg[0], Handle_BLFontFace)) {
@@ -720,7 +726,7 @@ COMMAND cmd_blend2d_draw(RXIFRM *frm, void *reb_ctx) {
 				}
 				font_face_ext = (BLFontFaceCore*)arg[0].handle.hob->data;
 				debug_print("Font handle: %p\n", (void*)font_face_ext);
-				bl_font_create_from_face(&font, font_face_ext, (float)font_size);
+				if (BL_SUCCESS != bl_font_create_from_face(&font, font_face_ext, (float)font_size)) goto error;
 			}
 			else if (type == RXT_FILE || type == RXT_STRING) {
 				REBSER *file = b2d_file_arg(&arg[0], type);
@@ -732,9 +738,10 @@ COMMAND cmd_blend2d_draw(RXIFRM *frm, void *reb_ctx) {
 					debug_print("Failed to load font! (%s) %i\n", SERIES_TEXT(file), r);
 					goto error;
 				}
-				bl_font_create_from_face(&font, &font_face, (float)font_size);
+				if (BL_SUCCESS != bl_font_create_from_face(&font, &font_face, (float)font_size)) goto error;
 			}
 			else goto error;
+			has_font = TRUE;
 			break;
 
 
@@ -756,12 +763,15 @@ COMMAND cmd_blend2d_draw(RXIFRM *frm, void *reb_ctx) {
 			}
 			if (sz != font_size && sz > 0.0) {
 				font_size = sz;
-				bl_font_reset(&font);
-				bl_font_create_from_face(&font, (font_face_ext == NULL ? &font_face : font_face_ext), (float)font_size);
+				if (has_font) {
+					bl_font_reset(&font);
+					bl_font_create_from_face(&font, (font_face_ext == NULL ? &font_face : font_face_ext), (float)font_size);
+				}
 				debug_print("font_size: %f\n", font_size);
 			}
 
 			RESOLVE_STRING_ARG(3) // text
+			if (!has_font) goto error; // no font loaded
 
 			// From the string's position, not its head. The index counts the
 			// units of the series: bytes of a UTF-8 one (see GET_UTF8_CHAR),
@@ -877,7 +887,10 @@ COMMAND cmd_blend2d_draw(RXIFRM *frm, void *reb_ctx) {
 				DRAW_GEOMETRY(ctx, BL_GEOMETRY_TYPE_PATH, (BLPathCore*)arg[0].handle.hob->data);
 			}
 			else if (type == RXT_BLOCK) {
-				b2d_init_path_from_block(&path, (REBSER*)arg[0].series, arg[0].index);
+				if (!b2d_init_path_from_block(&path, (REBSER*)arg[0].series, arg[0].index, "shape")) {
+					stopped = TRUE; // the message is the shape's
+					goto end_ctx;
+				}
 				DRAW_GEOMETRY(ctx, BL_GEOMETRY_TYPE_PATH, &path);
 				bl_path_reset(&path);
 			}
@@ -887,16 +900,19 @@ COMMAND cmd_blend2d_draw(RXIFRM *frm, void *reb_ctx) {
 
 		default:
 			debug_print("unknown command.. index: %u\n", index);
+			cmd = 0; // a word of the other dialect
 			goto error;
 		} // switch end
 		continue;
 
 	error:
 		// A bad command does not stop the evaluation; the remaining commands
-		// may still be processed.
-		//TODO: these could be collected as warnings of the module instead of
-		//      this debug print!
+		// may still be processed - unless the log level says to stop.
 		debug_print("CMD error at index... %u\n", cmd_pos);
+		if (b2d_report_error("draw", cmds, cmd_pos, index, cmd != 0)) {
+			stopped = TRUE;
+			goto end_ctx;
+		}
 		index = cmd_pos;
 		// find the next valid command name
 		while (index < SERIES_TAIL(cmds)) {
@@ -917,6 +933,7 @@ end_ctx:
 	bl_font_face_reset(&font_face);
 	bl_path_reset(&path);
 
+	if (stopped) RETURN_ERROR(b2d_error);
 	if (err == BL_SUCCESS) return RXR_VALUE;
 
 	debug_print("error: %u\n", err);

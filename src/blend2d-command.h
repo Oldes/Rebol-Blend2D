@@ -61,9 +61,28 @@ typedef struct {
 } B2D_KEYWORD;
 
 // TRUE when the value at *index is a keyword of `table` - a word or a
-// lit-word, or a word whose value is one. Its value is stored into `value`
+// lit-word, or a word or a get-word whose value is one. Its value is stored into `value`
 // and *index is advanced past it; otherwise nothing is consumed.
 REBOOL b2d_fetch_keyword(REBSER *cmds, REBCNT *index, const B2D_KEYWORD *table, REBINT *value);
+
+//== log level ================================================================
+// How an invalid command is reported (see `set-log-level`).
+enum {
+	B2D_LOG_SILENT,   // skipped
+	B2D_LOG_WARNING,  // printed and skipped
+	B2D_LOG_ERROR,    // thrown
+	B2D_LOG_DEBUG,    // thrown, and every command is traced
+};
+extern int  b2d_log_level;
+extern char b2d_error[256]; // the message of the error being thrown
+
+// Reports an invalid command of a dialect: the command (the value at
+// cmd_pos - 1) and its arguments up to `index`. `known` is FALSE when the
+// value is not a command of the dialect at all. Returns TRUE when the
+// evaluation must stop (the message is then in b2d_error).
+REBOOL b2d_report_error(const char *dialect, REBSER *cmds, REBCNT cmd_pos, REBCNT index, REBOOL known);
+// Prints the command at `pos` (level B2D_LOG_DEBUG only).
+void b2d_trace_command(const char *dialect, REBSER *cmds, REBCNT pos);
 
 // Converts a file! (to an OS local path) or a string! argument into a fresh,
 // null terminated UTF-8 series, or NULL for any other type. The result is not
@@ -77,8 +96,10 @@ REBSER* b2d_file_arg(RXIARG *arg, REBCNT type);
 BLResult b2d_init_image_from_file(BLImageCore *image, REBSER *file_name);
 BLResult b2d_init_image_from_arg(BLImageCore *image, RXIARG *arg, REBCNT type);
 
-// blend2d-command-path.c - fills `path` from the path dialect in `cmds`
-REBCNT b2d_init_path_from_block(BLPathCore *path, REBSER *cmds, REBCNT index);
+// blend2d-command-path.c - fills `path` from the path dialect in `cmds`;
+// FALSE when an invalid command stops the evaluation (see the log level).
+// `dialect` names it in the messages.
+REBOOL b2d_init_path_from_block(BLPathCore *path, REBSER *cmds, REBCNT index, const char *dialect);
 
 // blend2d-command-draw.c - resolves the first argument (an image! to draw
 // into, or a pair! - the size of a new one) and leaves it in frame slot 1,

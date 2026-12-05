@@ -4,13 +4,15 @@ Rebol [
 ]
 
 ;; An invalid command (an unknown word, or arguments which do not fit) is
-;; skipped, and the evaluation goes on at the next word which names a command.
+;; skipped, and the evaluation goes on at the next word which names a command -
+;; see `set-log-level` for a warning or an error instead.
 
 ;; A keyword argument (written here as 'word) is a word or a lit-word: `pie`
 ;; and `'pie` are the same. It is recognized before it would be evaluated, so
 ;; a native or a variable named the same does not hide it. A word whose value
 ;; is a keyword is also taken as that keyword; a get-word is always just its
-;; value. Where noted, an integer (the value of the Blend2D enumeration) is
+;; value (so a keyword when its value is one, even when it is named like a
+;; keyword itself). Where noted, an integer (the value of the Blend2D enumeration) is
 ;; taken as well. A word which is not a keyword valid at that position makes
 ;; the command skipped, or is left for what follows when the keyword is
 ;; optional.
@@ -299,7 +301,7 @@ fill-all: [
 
 ;- Text ------------------------------------------------------------------------
 font: [
-    "Load a font for the following texts"
+    "Load a font for the following texts; invalid when it cannot be loaded (and then there is no font)"
     source [
         file!   "Font file"
         string! "Font file as a local path"
@@ -307,7 +309,7 @@ font: [
     ]
 ]
 text: [
-    "Draw text at position with optional size, filled with the current fill (black at first, also when the filling is off) and not stroked"
+    "Draw text at position with optional size, filled with the current fill (black at first, also when the filling is off) and not stroked; invalid without a font (see `font`)"
     position [pair!   "X/Y coordinates of the baseline's start"]
     size     [number! "Font size (in points on Windows, else in pixels)" optional]
     content  [string! "Text to render, from its position"]

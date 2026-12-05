@@ -227,7 +227,7 @@ group "Module surface"
 --test-- "draw is exported into the user context"    [command? :draw]
 --test-- "draw is also reachable through the module" [same? :draw :b2d/draw]
 
-foreach name [draw path font image info set-threads][
+foreach name [draw path font image info set-threads log-level set-log-level][
 	--test-- ajoin ["command " name] compose [command? get in b2d name]
 ]
 
@@ -425,6 +425,28 @@ grad: func [type] [draw 16x4 compose [fill (type) 255.0.0 0 0.0.255 1 0x0 16x0 f
 		d: draw 4x4 [fill :linear fill-all]
 	]
 	is? (px d 2 2) 0.255.0
+]
+
+--test-- "a get-word holding a keyword is that keyword" [
+	kind: 'linear
+	(draw 16x4 [fill :kind 255.0.0 0 0.0.255 1 0x0 16x0 fill-all]) == grad 'linear
+]
+--test-- "a get-word reaches a variable named like a keyword" [
+	use [linear] [
+		linear: 'radial
+		a: draw 16x16 [fill :linear 255.0.0 0 0.0.255 1 8x8 8x8 8 fill-all]
+	]
+	a == draw 16x16 [fill radial 255.0.0 0 0.0.255 1 8x8 8x8 8 fill-all]
+]
+--test-- "an optional keyword from a get-word" [
+	kind: 'pie
+	b: draw 16x16 [clear-all fill 255.0.0 arc 8x8 7x7 0 90 :kind]
+	kind: 0x0
+	c: draw 16x16 [clear-all fill 255.0.0 arc 8x8 7x7 0 90 :kind]
+	all [
+		b == draw 16x16 [clear-all fill 255.0.0 arc 8x8 7x7 0 90 pie]
+		c == draw 16x16 [clear-all fill 255.0.0 arc 8x8 7x7 0 90]
+	]
 ]
 
 q: make image! [2x2 0.0.0]  q/1: 255.0.0  q/2: 0.255.0  q/3: 0.0.255  q/4: 255.255.255
@@ -862,6 +884,10 @@ either font-file [
 		d == draw 64x32 [clear-all]
 	]
 
+	--test-- "no font after a font which failed" [
+		d: draw 64x32 compose [clear-all fill 0.0.0 font f font %no-such-font.ttf text 2x24 20 "R"]
+		d == draw 64x32 [clear-all]
+	]
 	--rejects-- "font/nonsense"        [f/nonsense]
 	--rejects-- "font/glyphs write"    [f/glyphs: 10]
 ][
@@ -953,6 +979,80 @@ either quick? [
 	]
 ]
 
+
+;;=============================================================================
+group "log level"
+;;=============================================================================
+;; An invalid command is skipped by default. A higher log level prints it
+;; (1) or throws an error (2, and 3, which also traces every command) - for
+;; debugging. The level is shared by all draws.
+
+thrown: func [code [block!] /local e] [all [error? e: try code  form e]]
+
+--test-- "the level is silent by default" [0 == b2d/log-level]
+--test-- "set-log-level returns the previous level" [
+	all [0 == b2d/set-log-level 2  2 == b2d/log-level  2 == b2d/set-log-level 0]
+]
+--test-- "a level is kept in its range" [
+	b2d/set-log-level 10
+	r: b2d/log-level
+	b2d/set-log-level -1
+	all [r == 3  0 == b2d/log-level]
+]
+--test-- "silent: an invalid command is skipped" [
+	d: draw 8x8 [fill 255.0.0 fill-all blend round fill 0.0.255 fill-all]
+	is? (px d 2 2) 0.0.255
+]
+b2d/set-log-level 1
+--test-- "warning: an invalid command is skipped" [
+	d: draw 8x8 [fill 255.0.0 fill-all blend round fill 0.0.255 fill-all]
+	is? (px d 2 2) 0.0.255
+]
+b2d/set-log-level 2
+--test-- "error: invalid arguments are an error" [
+	m: thrown [draw 8x8 [box 1x1 foo fill 255.0.0]]
+	all [string? m  find m "draw"  find m "box 1x1 foo"  true]
+]
+--test-- "error: a value which is not a command" [
+	m: thrown [draw 8x8 [10x10 box 1x1 2x2]]
+	all [string? m  find m "10x10"  true]
+]
+--test-- "error: an unknown word" [
+	m: thrown [draw 8x8 [boxx 1x1 2x2]]
+	all [string? m  find m "boxx"  true]
+]
+--test-- "error: a path command in draw" [
+	m: thrown [draw 8x8 [move 1x1]]
+	all [string? m  find m "move"  true]
+]
+--test-- "error: inside shape" [
+	m: thrown [draw 8x8 [shape [move 1x1 line foo]]]
+	all [string? m  find m "shape"  find m "line foo"  true]
+]
+--test-- "error: in the path command" [
+	m: thrown [b2d/path [move 1x1 line foo]]
+	all [string? m  find m "path"  find m "line foo"  true]
+]
+--test-- "error: a text without a font" [
+	m: thrown [draw 40x40 [fill 0.0.0 text 5x30 24 "A"]]
+	all [string? m  find m "text"  true]
+]
+--test-- "error: a font which cannot be loaded" [
+	m: thrown [draw 40x40 [font %no-such-font.ttf]]
+	all [string? m  find m "font"  true]
+]
+--test-- "error: a valid draw is no error" [
+	image? draw 8x8 [fill 255.0.0 box 1x1 4x4 shape [move 1x1 line 2x2 close]]
+]
+--test-- "error: a draw after the error works" [
+	try [draw 8x8 [box foo]]
+	image? draw 8x8 [box 1x1 2x2]
+]
+b2d/set-log-level 0
+--test-- "silent: a text without a font is skipped" [
+	d: draw 40x40 [text 5x30 24 "A" fill 255.0.0 fill-all]
+	is? (px d 2 2) 255.0.0
+]
 
 ;;=============================================================================
 group "Image codecs"
