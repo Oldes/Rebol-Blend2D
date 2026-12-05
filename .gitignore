@@ -8,6 +8,7 @@
 !/Rebol-Blend2D.nest
 !/Entitlements.plist
 !/ci-test.r3
+!/*.reb
 */gen-*
 !/make-*.r3
 .DS_Store

@@ -94,7 +94,10 @@ include: %splines/
 ;; specification, and refreshes the reference sections of %README.md from the
 ;; same file. The args must be a block - the generator reads the spec path as
 ;; `first system/script/args`.
-do %make-extension.r3 [%src/blend2d.reb]
+do %make-extension.r3 [%src/blend2d.reb --readme]
+
+;; the draw and path dialect reference in %README.md, from their specifications
+do %make-dialect-doc.r3 [%README.md %blend2d-draw-specification.reb %blend2d-path-specification.reb]
 
 r3-extension: [
 	optimize: 3
