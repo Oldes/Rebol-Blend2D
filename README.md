@@ -427,7 +427,8 @@ arc center radius begin sweep [type]
 * `radius` `pair!` Elliptical radius
 * `begin` `number!` Starting angle in degrees
 * `sweep` `number!` Sweep angle in degrees
-* `type` *(optional)* An open arc when left out
+* `type` *(optional)*
+  * `'open` Open arc (the default; a fill closes it by a chord)
   * `'pie` Pie slice (radial lines to center)
   * `'closed` Same as 'pie
   * `'chord` Chord (connects arc ends)

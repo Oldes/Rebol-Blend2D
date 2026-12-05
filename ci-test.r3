@@ -735,6 +735,7 @@ pie-at: func [type] [draw 16x16 compose [clear-all fill 255.0.0 arc 8x8 7x7 0 90
 	(draw 16x16 [clear-all fill 255.0.0 arc 8x8 7x7 0 90 kind]) == pie-at 'pie
 ]
 --test-- "arc closed is the same as pie" [(pie-at 'closed) == pie-at 'pie]
+--test-- "arc open is the same as no type" [(pie-at 'open) == pie-at []]
 --test-- "an arc followed by another command draws both" [
 	d: draw 16x16 [clear-all fill 255.0.0 arc 8x8 7x7 0 90 box 0x0 2x2]
 	0 < pa d 1 1

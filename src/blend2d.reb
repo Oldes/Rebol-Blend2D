@@ -181,6 +181,7 @@ words: [
 		triangle     ; also a command name
 		triangle-in
 		;- arc types:
+		open
 		pie
 		closed ; same as pie
 		chord
