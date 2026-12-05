@@ -144,7 +144,8 @@ fill color
 
 * `color`
   * `tuple!` RGBA color value
-  * `logic!` false=disabled (true changes nothing)
+  * `logic!` true=enabled again, with the last one (black at first), false=disabled
+  * `none!` Disabled
   * Image pattern, from the origin of the current coordinates:
     * `image`
       * `image!` With premultiplied alpha (see `premultiply`)
@@ -182,7 +183,8 @@ pen color
 
 * `color`
   * `tuple!` RGBA color value
-  * `logic!` false=disabled (true changes nothing)
+  * `logic!` true=enabled again, with the last one (black at first), false=disabled
+  * `none!` Disabled
   * Image pattern, from the origin of the current coordinates:
     * `image`
       * `image!` With premultiplied alpha (see `premultiply`)

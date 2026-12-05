@@ -412,8 +412,10 @@ COMMAND cmd_blend2d_draw(RXIFRM *frm, void *reb_ctx) {
 				bl_context_set_fill_style_rgba32(&ctx, TUPLE_TO_COLOR(arg[0]));
 				has_fill = TRUE;
 			}
-			else if (type == RXT_LOGIC) {
-				if (!arg[0].int32a) has_fill = FALSE;
+			else if (type == RXT_LOGIC || type == RXT_NONE) {
+				// on: with the last fill (black at first); off or none: no fill
+				// NOTE: true used to change nothing, and none was not taken.
+				has_fill = (type == RXT_LOGIC && arg[0].int32a);
 			}
 			else if (type == RXT_HANDLE) {
 				if (!VAL_IS_HANDLE(arg[0], Handle_BLImage)) goto error;
@@ -449,8 +451,10 @@ COMMAND cmd_blend2d_draw(RXIFRM *frm, void *reb_ctx) {
 				bl_context_set_stroke_style_rgba32(&ctx, TUPLE_TO_COLOR(arg[0]));
 				has_stroke = TRUE;
 			}
-			else if (type == RXT_LOGIC) {
-				if (!arg[0].int32a) has_stroke = FALSE;
+			else if (type == RXT_LOGIC || type == RXT_NONE) {
+				// on: with the last pen (black at first); off or none: no stroke
+				// NOTE: true used to change nothing, and none was not taken.
+				has_stroke = (type == RXT_LOGIC && arg[0].int32a);
 			}
 			else if (type == RXT_HANDLE) {
 				if (!VAL_IS_HANDLE(arg[0], Handle_BLImage)) goto error;

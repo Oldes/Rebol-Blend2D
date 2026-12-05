@@ -375,6 +375,27 @@ group "draw: styles"
 	d: draw 8x8 [clear-all fill 255.0.0 fill false box 0x0 8x8]
 	0 == pa d 4 4
 ]
+;; NOTE: `true` (or `on`) used to change nothing, and `none` was not taken.
+--test-- "fill on fills with the last color" [
+	d: draw 16x16 [clear-all pen off fill 255.0.0 fill off fill on box 2x2 12x12]
+	is? (px d 8 8) 255.0.0
+]
+--test-- "fill on uses black before any color" [
+	d: draw 8x8 [clear-all pen off fill on box 0x0 8x8]
+	all [(px d 4 4) == 0.0.0  255 == pa d 4 4]
+]
+--test-- "fill none" [
+	d: draw 8x8 [clear-all pen off fill 255.0.0 fill none box 0x0 8x8]
+	0 == pa d 4 4
+]
+--test-- "pen on strokes with the last pen" [
+	d: draw 8x8 [clear-all pen 255.0.0 pen off pen on line-width 4 line 0x4 8x4]
+	is? (px d 4 4) 255.0.0
+]
+--test-- "pen none" [
+	d: draw 8x8 [clear-all pen 255.0.0 line-width 4 pen none line 0x4 8x4]
+	0 == pa d 4 4
+]
 --test-- "pen off" [
 	d: draw 8x8 [clear-all pen 255.0.0 line-width 2 pen false line 0x4 8x4]
 	0 == pa d 4 4

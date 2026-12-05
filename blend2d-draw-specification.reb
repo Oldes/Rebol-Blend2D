@@ -32,7 +32,8 @@ fill-pen: [
     "Set fill color, pattern or gradient, or turn the filling off, for subsequent shapes (no fill by default)"
     color [
         tuple!  "RGBA color value"
-        logic!  "false=disabled (true changes nothing)"
+        logic!  "true=enabled again, with the last one (black at first), false=disabled"
+        none!   "Disabled"
         [
             "Image pattern, from the origin of the current coordinates"
             image  [
@@ -76,7 +77,8 @@ pen: [
     "Set stroke color, pattern or gradient, or turn the stroking off, for subsequent shapes (black by default)"
     color [
         tuple!  "RGBA color value"
-        logic!  "false=disabled (true changes nothing)"
+        logic!  "true=enabled again, with the last one (black at first), false=disabled"
+        none!   "Disabled"
         [
             "Image pattern, from the origin of the current coordinates"
             image  [
