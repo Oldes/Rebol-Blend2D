@@ -273,6 +273,11 @@ COMMAND cmd_blend2d_draw(RXIFRM *frm, void *reb_ctx) {
 			if (b2d_fetch_keyword(cmds, &index, kw_gradient, &kw)) {
 				// gradient fill
 				mode = (REBCNT)kw;
+				// The values not set below must be zero: a radial gradient's
+				// focal radius (r1) is never given in the dialect.
+				// NOTE: the buffer used to be passed as the previous commands
+				// left it, so r1 was whatever they wrote there.
+				memset(doubles, 0, sizeof(doubles));
 				bl_gradient_init(&gradient);
 				bl_gradient_create(&gradient, mode, doubles, 0, NULL, 0, NULL);
 

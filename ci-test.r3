@@ -365,6 +365,14 @@ group "draw: styles"
 		reform ["left" mold l "right" mold r]
 	]
 ]
+;; NOTE: the focal radius was read from what the previous commands left in a
+;; scratch buffer (`box` with two radii writes there), so the same gradient
+;; could come out differently.
+--test-- "a radial gradient does not depend on the commands before it" [
+	a: draw 16x16 [fill radial 255.0.0 0 0.0.255 1 8x8 8x8 8 fill-all]
+	b: draw 16x16 [box 0x0 1x1 5 99 fill radial 255.0.0 0 0.0.255 1 8x8 8x8 8 fill-all]
+	a == b
+]
 --test-- "a radial gradient is accepted"  [image? draw 16x16 [fill radial  255.0.0 0.0 0.0.255 1.0 8x8 8x8 8 fill-all]]
 --test-- "a conical gradient is accepted" [image? draw 16x16 [fill conical 255.0.0 0.0 0.0.255 1.0 8x8 fill-all]]
 
