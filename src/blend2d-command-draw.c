@@ -115,6 +115,11 @@ COMMAND cmd_blend2d_draw(RXIFRM *frm, void *reb_ctx) {
 	while (index < SERIES_TAIL(cmds)) {
 		if (!fetch_word(cmds, index++, Blend2d_cmd_words, &cmd)) {
 			trace("expected word as a command!");
+			// resume right after the value which is not a command
+			// NOTE: the position used to stay 0 when the very first value was
+			// not a command, so the evaluation restarted from the series' head
+			// instead of the position the block was given at.
+			cmd_pos = index;
 			goto error;
 		}
 	process_cmd: // reached from the error loop, which skips values until it finds a command

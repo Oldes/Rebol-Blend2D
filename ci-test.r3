@@ -576,6 +576,36 @@ group "draw: error recovery"
 	d: draw 8x8 ["not a pair" fill 255.0.0 fill-all]
 	is? (px d 0 0) 255.0.0
 ]
+--test-- "values before the first command are skipped" [
+	d: draw 8x8 [1 "two" 3x3 fill 255.0.0 fill-all]
+	is? (px d 0 0) 255.0.0
+]
+--test-- "a value between commands is skipped" [
+	d: draw 8x8 [fill 255.0.0 "x" fill-all]
+	is? (px d 0 0) 255.0.0
+]
+;; NOTE: when the very first value was not a command, the evaluation used to
+;; restart from the head of the series instead of the position it was given at.
+--test-- "draw starts where the block is positioned" [
+	blk: [fill 255.0.0 box 0x0 8x8  99  fill 0.255.0 box 0x0 2x2]
+	im: make image! 8x8
+	draw im find blk 99
+	all [(px im 1 1) == 0.255.0  (px im 5 5) == 255.255.255]
+]
+--test-- "shape starts where the block is positioned" [
+	blk: [move 0x0 line 16x0 16x16 0x16 close  99  move 0x0 line 4x0 4x4 0x4 close]
+	d: draw 16x16 compose/only [clear-all fill 255.0.0 shape (find blk 99)]
+	all [(px d 2 2) == 255.0.0  0 == pa d 10 10]
+]
+--test-- "path starts where the block is positioned" [
+	blk: [move 0x0 line 16x0 16x16 0x16 close  99  move 0x0 line 4x4]
+	q: path find blk 99
+	is? q/size 2
+]
+--test-- "values before the first path command are skipped" [
+	d: draw 16x16 [clear-all fill 255.0.0 shape [1 "two" move 0x0 line 4x0 4x4 0x4 close]]
+	all [(px d 2 2) == 255.0.0  0 == pa d 10 10]
+]
 --test-- "an empty dialect leaves the image alone" [
 	im: make image! 4x4
 	draw im []
