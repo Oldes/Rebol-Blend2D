@@ -1245,6 +1245,21 @@ COMMAND cmd_blend2d_draw(RXIFRM *frm, void *reb_ctx) {
 			break;
 
 
+		case W_BLEND2D_CMD_CLEAR_CLIP:
+			// The pixels of the clip area are replaced with the color (or made
+			// transparent) - nothing is blended, and the matrix, alpha, blend
+			// mode and fill are not used (nor changed).
+			type = RL_GET_VALUE_RESOLVED(cmds, index, &arg[0]);
+			if (type == RXT_TUPLE) index++;
+			bl_context_save(&ctx, NULL);
+			bl_context_set_comp_op(&ctx, BL_COMP_OP_SRC_COPY);
+			bl_context_set_global_alpha(&ctx, 1.0);
+			bl_context_set_fill_style_rgba32(&ctx, type == RXT_TUPLE ? TUPLE_TO_COLOR(arg[0]) : 0x00000000u);
+			bl_context_fill_all(&ctx);
+			bl_context_restore(&ctx, NULL);
+			break;
+
+
 		case W_BLEND2D_CMD_FILL_ALL:
 			bl_context_fill_all(&ctx);
 			break;

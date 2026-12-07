@@ -409,6 +409,10 @@ clear: [
 clear-all: [
     "Clear entire surface to transparent black"
 ]
+clear-clip: [
+    "Replace the pixels of the clip area with a color, without blending; the matrix, alpha, blend mode and fill are not used"
+    color [tuple! "RGBA color (default transparent)" optional]
+]
 fill-all: [
     "Fill the whole image (within the clip area) with the current fill - also when the filling is off"
 ]

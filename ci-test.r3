@@ -1003,6 +1003,48 @@ group "draw: push"
 ]
 
 ;;=============================================================================
+group "draw: clear-clip"
+;;=============================================================================
+;; `raw` reads a whole pixel (alpha included) as it is stored - premultiplied.
+raw: func ["Returns a pixel as stored" img [image!] x [integer!] y [integer!]][
+	img/(1 + x + (y * img/width))
+]
+red-bg: [pen off fill 255.0.0 fill-all clip 0x0 4x4]
+--test-- "clear-clip uses the color as given" [
+	d: draw 4x4 [clear-clip 75.150.225]
+	is? (raw d 2 2) 75.150.225.255
+]
+--test-- "clear-clip clears only the clip area" [
+	d: draw 8x8 compose [(red-bg) clear-clip]
+	all [0 == pa d 1 1  (raw d 6 6) == 255.0.0.255]
+]
+--test-- "clear-clip with a translucent color replaces the clip area with it" [
+	d: draw 8x8 compose [(red-bg) clear-clip 0.0.255.128]
+	t: raw d 1 1
+	all [true == near?/within t 0.0.128 1  t/4 == 128  (raw d 6 6) == 255.0.0.255]
+]
+--test-- "clear-clip and the matrix" [
+	;; the clip area is in device coordinates
+	d: draw 8x8 compose [(red-bg) translate 4x4 scale 2 clear-clip]
+	all [0 == pa d 1 1  255 == pa d 6 6]
+]
+--test-- "clear-clip does not use the alpha and blend mode" [
+	a: draw 4x4 [clear-all alpha 50% blend multiply clear-clip 255.0.0]
+	b: draw 4x4 [clear-all clear-clip 255.0.0]
+	a == b
+]
+--test-- "clear-clip keeps the state" [
+	;; the fill and the alpha are still used after it
+	d: draw 8x8 [clear-all pen off fill 0.0.255 alpha 50% clear-clip box 0x0 4x4]
+	t: raw d 2 2
+	all [t/1 == 0  t/3 > 100  t/4 > 100  t/4 < 160  0 == pa d 6 6]
+]
+--test-- "clear-clip from a variable" [
+	c: 0.255.0
+	is? (raw draw 4x4 [clear-clip c] 2 2) 0.255.0.255
+]
+
+;;=============================================================================
 group "draw: skew, transform, matrix and invert-matrix"
 ;;=============================================================================
 

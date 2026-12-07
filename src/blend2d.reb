@@ -96,6 +96,7 @@ words: [
 		fill-all ; fills all context area
 		clear
 		clear-all
+		clear-clip
 		point
 		point-size
 		triangle
