@@ -1490,6 +1490,41 @@ either font-file [
 		]
 		any [found "nothing was drawn"]
 	]
+	;; A text is filled with the current fill (black at first, and even when
+	;; the filling is off) and never stroked.
+	tx: func [code] [draw 60x40 compose [clear-all (code) font f text 5x32 30 "H"]]
+	ink: func ["Number of covered pixels" img [image!] /local n] [
+		n: 0 foreach p img [if p/4 > 128 [n: n + 1]] n
+	]
+	--test-- "a text is black by default" [
+		(tx []) == (tx [pen off fill 0.0.0])
+	]
+	--test-- "a text is not stroked" [
+		(tx [pen 255.0.0 line-width 3 fill 0.0.0]) == (tx [pen off fill 0.0.0])
+	]
+	--test-- "a text is filled when the filling is off" [
+		(tx [fill 255.0.0 fill off]) == (tx [fill 255.0.0])
+	]
+	;; `text vectorial` draws the glyphs like any shape: filled when the fill
+	;; is on, stroked when the pen is on (as in Rebol 2 draw).
+	txv: func [code /lit] [
+		draw 60x40 compose [clear-all (code) font f text (either lit [to lit-word! 'vectorial]['vectorial]) 5x32 30 "H"]
+	]
+	--test-- "text vectorial is stroked by the pen" [
+		d: txv [pen 255.0.0 line-width 3 fill 0.0.0]
+		found: false  foreach p d [if all [p/1 > 200  p/4 > 200] [found: true break]]
+		found
+	]
+	--test-- "text vectorial is not filled when the filling is off" [
+		;; only the outline: less ink than the filled text
+		(ink txv [pen 0.0.0 line-width 1 fill off]) < (ink tx [pen off fill 0.0.0])
+	]
+	--test-- "text vectorial without a pen is the plain text" [
+		(txv [pen off fill 0.0.0]) == (tx [pen off fill 0.0.0])
+	]
+	--test-- "text vectorial as a lit-word" [
+		(txv/lit [pen 255.0.0 line-width 3 fill 0.0.0]) == (txv [pen 255.0.0 line-width 3 fill 0.0.0])
+	]
 	--test-- "a font handle survives being used twice" [
 		image? draw 64x32 [fill 255.255.255 font f text 2x12 10 "A" text 2x28 10 "B"]
 	]

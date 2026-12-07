@@ -434,6 +434,10 @@ font: [
 ]
 text: [
     "Draw text at position with optional size, filled with the current fill (black at first, also when the filling is off) and not stroked; invalid without a font (see `font`)"
+    mode [
+        'vectorial "Drawn like a shape instead: filled when the fill is on, stroked when the pen is on"
+        optional
+    ]
     position [pair!   "X/Y coordinates of the baseline's start"]
     size     [number! "Font size (in points on Windows, else in pixels)" optional]
     content  [string! "Text to render, from its position"]

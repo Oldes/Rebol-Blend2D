@@ -104,6 +104,10 @@ static const B2D_KEYWORD kw_blend[] = {
 	{W_BLEND2D_ARG_EXCLUSION,        BL_COMP_OP_EXCLUSION},
 	{0, 0}
 };
+static const B2D_KEYWORD kw_text[] = {
+	{W_BLEND2D_ARG_VECTORIAL, 1},
+	{0, 0}
+};
 static const B2D_KEYWORD kw_arc[] = {
 	{W_BLEND2D_ARG_OPEN,   BL_GEOMETRY_TYPE_ARC},
 	{W_BLEND2D_ARG_PIE,    BL_GEOMETRY_TYPE_PIE},
@@ -1046,7 +1050,14 @@ COMMAND cmd_blend2d_draw(RXIFRM *frm, void *reb_ctx) {
 
 		case W_BLEND2D_CMD_TEXT: {
 			REBSER *str;
+			REBOOL  vectorial;
+			const char     *utf8  = NULL;
+			const uint16_t *utf16 = NULL;
+			size_t  len;
 
+			// `vectorial`: drawn like a shape (as in Rebol 2) - filled when the
+			// fill is on, stroked when the pen is on
+			vectorial = b2d_fetch_keyword(cmds, &index, kw_text, &kw);
 			RESOLVE_PAIR_ARG(0, 0) // position
 			pt.x = doubles[0];
 			pt.y = doubles[1];
@@ -1079,11 +1090,19 @@ COMMAND cmd_blend2d_draw(RXIFRM *frm, void *reb_ctx) {
 			str = (REBSER*)arg[3].series;
 			i   = arg[3].index;
 			if (i >= SERIES_TAIL(str)) break; // nothing to draw
-			if (BYTE_SIZE(str)) {
-				// all Rebol strings are UTF-8 encoded now
-				bl_context_fill_utf8_text_d(&ctx, &pt, &font, SERIES_TEXT(str) + i, SERIES_TAIL(str) - i);
-			} else {
-				bl_context_fill_utf16_text_d(&ctx, &pt, &font, (uint16_t*)SERIES_DATA(str) + i, SERIES_TAIL(str) - i);
+			len = SERIES_TAIL(str) - i;
+			if (BYTE_SIZE(str)) utf8  = SERIES_TEXT(str) + i; // all Rebol strings are UTF-8 encoded now
+			else                utf16 = (uint16_t*)SERIES_DATA(str) + i;
+
+			// The plain text is filled with the current fill - also when the
+			// filling is off - and never stroked.
+			if (!vectorial || has_fill) {
+				if (utf8) bl_context_fill_utf8_text_d (&ctx, &pt, &font, utf8,  len);
+				else      bl_context_fill_utf16_text_d(&ctx, &pt, &font, utf16, len);
+			}
+			if (vectorial && has_stroke && stroke_width > 0) {
+				if (utf8) bl_context_stroke_utf8_text_d (&ctx, &pt, &font, utf8,  len);
+				else      bl_context_stroke_utf16_text_d(&ctx, &pt, &font, utf16, len);
 			}
 			break;
 		}

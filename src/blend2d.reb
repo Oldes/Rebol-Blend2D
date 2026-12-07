@@ -195,6 +195,7 @@ words: [
 		chord
 		sweep
 		large
+		vectorial    ; text drawn like a shape
 		;- image codecs
 		png
 		jpeg

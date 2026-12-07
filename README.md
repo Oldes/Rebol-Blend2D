@@ -683,9 +683,10 @@ font source
 Draw text at position with optional size, filled with the current fill (black at first, also when the filling is off) and not stroked; invalid without a font (see `font`)
 
 ```rebol
-text position [size] content
+text [mode] position [size] content
 ```
 
+* `mode` *(optional)* `'vectorial` Drawn like a shape instead: filled when the fill is on, stroked when the pen is on
 * `position` `pair!` X/Y coordinates of the baseline's start
 * `size` *(optional)* `number!` Font size (in points on Windows, else in pixels)
 * `content` `string!` Text to render, from its position
