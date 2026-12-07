@@ -56,7 +56,7 @@ u32 Blend2d_codec_word = 0;
 //== codec names ==============================================================
 
 // The dialect words are mapped to the names Blend2D registers its built-in
-// codecs under. `bl_image_codec_find_by_name` is case sensitive.
+// codecs under. `bl_image_codec_find_by_name_cstr` is case sensitive.
 static const char *b2d_codec_name(REBCNT word) {
 	switch (RL_FIND_WORD(Blend2d_arg_words, word)) {
 	case W_BLEND2D_ARG_PNG:  return "PNG";
@@ -70,7 +70,7 @@ static const char *b2d_codec_name(REBCNT word) {
 static BLResult b2d_find_codec(BLImageCodecCore *codec, const char *name) {
 	bl_image_codec_init(codec);
 	// A NULL array means the built-in codecs.
-	return bl_image_codec_find_by_name(codec, name, SIZE_MAX, NULL);
+	return bl_image_codec_find_by_name_cstr(codec, name, NULL);
 }
 
 

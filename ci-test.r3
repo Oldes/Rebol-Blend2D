@@ -1431,7 +1431,7 @@ p: path [move 0x0 line 16x0 line 16x16 close]
 
 --test-- "path returns a handle"   [handle? p]
 --test-- "path/size counts the vertices" [3 <= p/size]
---test-- "path/capacity is at least the size" [p/capacity >= p/size]
+--test-- "path/capacity is in bytes, a vertex takes 16" [p/capacity >= (16 * p/size)]
 --test-- "the handle molds through the extension's callback" [did find mold p "0#"]
 
 --test-- "a path handle is drawn by shape" [

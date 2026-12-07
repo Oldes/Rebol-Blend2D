@@ -109,10 +109,10 @@ static const B2D_KEYWORD kw_text[] = {
 	{0, 0}
 };
 static const B2D_KEYWORD kw_arc[] = {
-	{W_BLEND2D_ARG_OPEN,   BL_GEOMETRY_TYPE_ARC},
-	{W_BLEND2D_ARG_PIE,    BL_GEOMETRY_TYPE_PIE},
-	{W_BLEND2D_ARG_CLOSED, BL_GEOMETRY_TYPE_PIE},
-	{W_BLEND2D_ARG_CHORD,  BL_GEOMETRY_TYPE_CHORD},
+	{W_BLEND2D_ARG_OPEN,   BL_GEOMETRY_TYPE_ARC_D},
+	{W_BLEND2D_ARG_PIE,    BL_GEOMETRY_TYPE_PIE_D},
+	{W_BLEND2D_ARG_CLOSED, BL_GEOMETRY_TYPE_PIE_D},
+	{W_BLEND2D_ARG_CHORD,  BL_GEOMETRY_TYPE_CHORD_D},
 	{0, 0}
 };
 
@@ -469,7 +469,7 @@ COMMAND cmd_blend2d_draw(RXIFRM *frm, void *reb_ctx) {
 	if (reb_img == NULL) RETURN_ERROR(ERR_TARGET);
 
 	r = bl_image_create_from_data(&img_target, w, h, BL_FORMAT_PRGB32,
-		SERIES_DATA(reb_img), (intptr_t)w * 4, BL_DATA_ACCESS_WRITE, NULL, NULL);
+		SERIES_DATA(reb_img), (intptr_t)w * 4, BL_DATA_ACCESS_MODE_RW, NULL, NULL);
 	if (r != BL_SUCCESS) RETURN_ERROR(ERR_TARGET);
 
 	memset(&cci, 0, sizeof(cci));
@@ -564,7 +564,7 @@ COMMAND cmd_blend2d_draw(RXIFRM *frm, void *reb_ctx) {
 			else if (type == RXT_IMAGE) {
 				bl_image_reset(&img_pattern);
 				r = bl_image_create_from_data(&img_pattern, arg[0].width, arg[0].height, BL_FORMAT_PRGB32,
-					SERIES_DATA((REBSER*)arg[0].image), (intptr_t)arg[0].width * 4, BL_DATA_ACCESS_READ, NULL, NULL);
+					SERIES_DATA((REBSER*)arg[0].image), (intptr_t)arg[0].width * 4, BL_DATA_ACCESS_MODE_RO, NULL, NULL);
 				if (r != BL_SUCCESS) goto error;
 				current_img = &img_pattern;
 			pattern_mode:
@@ -605,7 +605,7 @@ COMMAND cmd_blend2d_draw(RXIFRM *frm, void *reb_ctx) {
 				// still held here (the old code initialized it a second time).
 				bl_image_reset(&img_pattern);
 				r = bl_image_create_from_data(&img_pattern, arg[0].width, arg[0].height, BL_FORMAT_PRGB32,
-					SERIES_DATA((REBSER*)arg[0].image), (intptr_t)arg[0].width * 4, BL_DATA_ACCESS_READ, NULL, NULL);
+					SERIES_DATA((REBSER*)arg[0].image), (intptr_t)arg[0].width * 4, BL_DATA_ACCESS_MODE_RO, NULL, NULL);
 				if (r != BL_SUCCESS) {
 					trace("failed to init pattern image!");
 					goto error;
@@ -705,7 +705,7 @@ COMMAND cmd_blend2d_draw(RXIFRM *frm, void *reb_ctx) {
 			width = doubles[0];
 			if (width < 0) goto error;
 			stroke_width = width;
-			if (width > 0) bl_context_set_stroke_width(&ctx, width);
+			if (width > 0) bl_context_set_stroke_width(&ctx, (float)width);
 			break;
 
 
@@ -777,7 +777,7 @@ COMMAND cmd_blend2d_draw(RXIFRM *frm, void *reb_ctx) {
 					index += 2;
 				}
 			}
-			DRAW_GEOMETRY(ctx, BL_GEOMETRY_TYPE_PATH, &path)
+			DRAW_GEOMETRY(ctx, BL_GEOMETRY_TYPE_PATH_D, &path)
 			bl_path_reset(&path);
 			break;
 
@@ -787,14 +787,14 @@ COMMAND cmd_blend2d_draw(RXIFRM *frm, void *reb_ctx) {
 			bl_path_reset(&path);
 			if (!points_to_path(&path, cmds, &index)) goto error;
 			bl_path_close(&path);
-			DRAW_GEOMETRY(ctx, BL_GEOMETRY_TYPE_PATH, &path)
+			DRAW_GEOMETRY(ctx, BL_GEOMETRY_TYPE_PATH_D, &path)
 			bl_path_reset(&path);
 			break;
 
 
 		case W_BLEND2D_CMD_SPLINE:
 			if (!b2d_spline_command(&path, cmds, &index)) goto error;
-			DRAW_GEOMETRY(ctx, BL_GEOMETRY_TYPE_PATH, &path)
+			DRAW_GEOMETRY(ctx, BL_GEOMETRY_TYPE_PATH_D, &path)
 			bl_path_reset(&path);
 			break;
 
@@ -815,12 +815,12 @@ COMMAND cmd_blend2d_draw(RXIFRM *frm, void *reb_ctx) {
 			if (doubles[3] < 0) { doubles[1] += doubles[3]; doubles[3] = -doubles[3]; }
 			RESOLVE_NUMBER_ARG_OPTIONAL(2, 4) // corner radius
 			if (type) {
-				mode = BL_GEOMETRY_TYPE_ROUND_RECT;
+				mode = BL_GEOMETRY_TYPE_ROUND_RECT_D;
 				doubles[5] = doubles[4];
 				RESOLVE_NUMBER_ARG_OPTIONAL(3, 5) // vertical corner radius
 			}
 			else {
-				mode = BL_GEOMETRY_TYPE_RECTD;
+				mode = BL_GEOMETRY_TYPE_RECT_D;
 			}
 			DRAW_GEOMETRY(ctx, mode, doubles);
 			break;
@@ -832,10 +832,10 @@ COMMAND cmd_blend2d_draw(RXIFRM *frm, void *reb_ctx) {
 			RESOLVE_NUMBER_ARG(1, 2) // radius or radius-x
 			RESOLVE_NUMBER_ARG_OPTIONAL(2, 3)  // radius-y
 			if (type) {
-				DRAW_GEOMETRY(ctx, BL_GEOMETRY_TYPE_ELLIPSE, doubles);
+				DRAW_GEOMETRY(ctx, BL_GEOMETRY_TYPE_ELLIPSE_D, doubles);
 			}
 			else {
-				DRAW_GEOMETRY(ctx, BL_GEOMETRY_TYPE_CIRCLE, doubles);
+				DRAW_GEOMETRY(ctx, BL_GEOMETRY_TYPE_CIRCLE_D, doubles);
 			}
 			break;
 
@@ -848,7 +848,7 @@ COMMAND cmd_blend2d_draw(RXIFRM *frm, void *reb_ctx) {
 			doubles[3] *= 0.5;
 			doubles[0] += doubles[2];
 			doubles[1] += doubles[3];
-			DRAW_GEOMETRY(ctx, BL_GEOMETRY_TYPE_ELLIPSE, doubles);
+			DRAW_GEOMETRY(ctx, BL_GEOMETRY_TYPE_ELLIPSE_D, doubles);
 			break;
 
 
@@ -860,7 +860,7 @@ COMMAND cmd_blend2d_draw(RXIFRM *frm, void *reb_ctx) {
 				while (type == RXT_PAIR) {
 					point[0] = arg[0].pair.x;
 					point[1] = arg[0].pair.y;
-					DRAW_GEOMETRY(ctx, BL_GEOMETRY_TYPE_ELLIPSE, point);
+					DRAW_GEOMETRY(ctx, BL_GEOMETRY_TYPE_ELLIPSE_D, point);
 					RESOLVE_ARG(0);
 				}
 				index--; // the last resolved value is not a pair anymore
@@ -877,7 +877,7 @@ COMMAND cmd_blend2d_draw(RXIFRM *frm, void *reb_ctx) {
 					point[0] = data[0];
 					point[1] = data[1];
 					data += 2;
-					DRAW_GEOMETRY(ctx, BL_GEOMETRY_TYPE_ELLIPSE, point);
+					DRAW_GEOMETRY(ctx, BL_GEOMETRY_TYPE_ELLIPSE_D, point);
 				}
 			}
 			else if (RXT_BLOCK == type) {
@@ -888,7 +888,7 @@ COMMAND cmd_blend2d_draw(RXIFRM *frm, void *reb_ctx) {
 				while (RXT_PAIR == type) {
 					point[0] = (double)arg[0].pair.x;
 					point[1] = (double)arg[0].pair.y;
-					DRAW_GEOMETRY(ctx, BL_GEOMETRY_TYPE_ELLIPSE, point);
+					DRAW_GEOMETRY(ctx, BL_GEOMETRY_TYPE_ELLIPSE_D, point);
 					type = RL_GET_VALUE(blk, ++ind, &arg[0]);
 				}
 			}
@@ -916,7 +916,7 @@ COMMAND cmd_blend2d_draw(RXIFRM *frm, void *reb_ctx) {
 					doubles[3] = arg[1].pair.y;
 					doubles[4] = arg[2].pair.x;
 					doubles[5] = arg[2].pair.y;
-					DRAW_GEOMETRY(ctx, BL_GEOMETRY_TYPE_TRIANGLE, doubles);
+					DRAW_GEOMETRY(ctx, BL_GEOMETRY_TYPE_TRIANGLE_D, doubles);
 					index += 3;
 				}
 			}
@@ -926,7 +926,7 @@ COMMAND cmd_blend2d_draw(RXIFRM *frm, void *reb_ctx) {
 				if (num == 0) goto error; // not even one triangle
 
 				while (num-- > 0) {
-					DRAW_GEOMETRY(ctx, BL_GEOMETRY_TYPE_TRIANGLE, data);
+					DRAW_GEOMETRY(ctx, BL_GEOMETRY_TYPE_TRIANGLE_D, data);
 					data += 6;
 				}
 			}
@@ -941,7 +941,7 @@ COMMAND cmd_blend2d_draw(RXIFRM *frm, void *reb_ctx) {
 					doubles[3] = arg[1].pair.y;
 					doubles[4] = arg[2].pair.x;
 					doubles[5] = arg[2].pair.y;
-					DRAW_GEOMETRY(ctx, BL_GEOMETRY_TYPE_TRIANGLE, doubles);
+					DRAW_GEOMETRY(ctx, BL_GEOMETRY_TYPE_TRIANGLE_D, doubles);
 					ind += 3;
 				}
 			}
@@ -962,7 +962,7 @@ COMMAND cmd_blend2d_draw(RXIFRM *frm, void *reb_ctx) {
 			// arc, pie or chord?
 			// Only a word which IS a type is consumed - any other word belongs
 			// to what follows.
-			type = b2d_fetch_keyword(cmds, &index, kw_arc, &kw) ? (REBCNT)kw : BL_GEOMETRY_TYPE_ARC;
+			type = b2d_fetch_keyword(cmds, &index, kw_arc, &kw) ? (REBCNT)kw : BL_GEOMETRY_TYPE_ARC_D;
 			DRAW_GEOMETRY(ctx, type, doubles);
 			break;
 
@@ -1336,14 +1336,14 @@ COMMAND cmd_blend2d_draw(RXIFRM *frm, void *reb_ctx) {
 			type = RL_GET_VALUE_RESOLVED(cmds, index++, &arg[0]);
 			if (type == RXT_HANDLE) {
 				if (!VAL_IS_HANDLE(arg[0], Handle_BLPath)) goto error;
-				DRAW_GEOMETRY(ctx, BL_GEOMETRY_TYPE_PATH, (BLPathCore*)arg[0].handle.hob->data);
+				DRAW_GEOMETRY(ctx, BL_GEOMETRY_TYPE_PATH_D, (BLPathCore*)arg[0].handle.hob->data);
 			}
 			else if (type == RXT_BLOCK) {
 				if (!b2d_init_path_from_block(&path, (REBSER*)arg[0].series, arg[0].index, "shape")) {
 					stopped = TRUE; // the message is the shape's
 					goto end_ctx;
 				}
-				DRAW_GEOMETRY(ctx, BL_GEOMETRY_TYPE_PATH, &path);
+				DRAW_GEOMETRY(ctx, BL_GEOMETRY_TYPE_PATH_D, &path);
 				bl_path_reset(&path);
 			}
 			else goto error;

@@ -66,8 +66,8 @@ COMMAND cmd_blend2d_info(RXIFRM *frm, void *ctx) {
 			APPEND_STRING(str,
 				"size:     %llu\n"
 				"capacity: %llu\n",
-				(unsigned long long)bl_path_get_size(path),
-				(unsigned long long)bl_path_get_capacity(path)
+				(unsigned long long)bl_path_get_vertex_count(path),
+				(unsigned long long)bl_path_get_byte_capacity(path)
 			);
 		}
 		else if (hob->sym == Handle_BLImage) {

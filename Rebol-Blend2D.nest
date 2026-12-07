@@ -7,11 +7,11 @@
 needs:  [siskin 0.23.4]
 
 github: @asmjit  /v1.23
-github: @blend2d /v0.21.3
+github: @blend2d /dev
 ;github: blend2d/blend2d-samples
 github: @splines ;original: aurimasg/splines
 
-version: 0.21.4 ;; clang allows only x.y.z version naming!
+version: 0.22.0 ;; clang allows only x.y.z version naming!
 
 compiler: gcc
 needs:    cmake

@@ -36,7 +36,7 @@ BLResult b2d_init_image_from_arg(BLImageCore *image, RXIARG *arg, REBCNT type) {
 	case RXT_IMAGE:
 		bl_image_reset(image);
 		return bl_image_create_from_data(image, arg->width, arg->height, BL_FORMAT_PRGB32,
-			SERIES_DATA((REBSER*)arg->image), (intptr_t)arg->width * 4, BL_DATA_ACCESS_RW, NULL, NULL);
+			SERIES_DATA((REBSER*)arg->image), (intptr_t)arg->width * 4, BL_DATA_ACCESS_MODE_RW, NULL, NULL);
 	case RXT_FILE:
 		file = b2d_file_arg(arg, type);
 		if (file == NULL) return BL_ERROR_INVALID_VALUE;

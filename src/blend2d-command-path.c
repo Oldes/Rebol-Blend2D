@@ -246,11 +246,11 @@ int BLPath_get_path(REBHOB *hob, REBCNT word, REBCNT *type, RXIARG *arg) {
 	switch (RL_FIND_WORD(Blend2d_arg_words, word)) {
 	case W_BLEND2D_ARG_SIZE:
 		*type = RXT_INTEGER;
-		arg->int64 = (i64)bl_path_get_size(path);
+		arg->int64 = (i64)bl_path_get_vertex_count(path);
 		break;
 	case W_BLEND2D_ARG_CAPACITY:
 		*type = RXT_INTEGER;
-		arg->int64 = (i64)bl_path_get_capacity(path);
+		arg->int64 = (i64)bl_path_get_byte_capacity(path);
 		break;
 	default:
 		return PE_BAD_SELECT;
@@ -265,6 +265,6 @@ int BLPath_mold(REBHOB *hob, REBSER *str) {
 	SERIES_TAIL(str) = 0;
 	APPEND_STRING(str, "0#%lx size: %i",
 		(unsigned long)(uintptr_t)hob->data,
-		(int)bl_path_get_size((BLPathCore*)hob->data));
+		(int)bl_path_get_vertex_count((BLPathCore*)hob->data));
 	return len;
 }

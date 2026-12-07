@@ -249,7 +249,7 @@ handles: [
 		"Blend2D path (BLPath)"
 		;NAME     GET       SET   DESCRIPTION
 		size      integer!  none  "Number of vertices"
-		capacity  integer!  none  "Number of vertices which fit without reallocating"
+		capacity  integer!  none  "Bytes of vertex and control data which fit without reallocating"
 	]
 	font-face: [
 		"Blend2D font face (BLFontFace)"

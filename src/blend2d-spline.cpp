@@ -45,7 +45,7 @@ extern "C" uint32_t b2d_spline_to_path(BLPathCore *path, const double *xy,
 	// current position, that position is the first knot and no new subpath is
 	// started. In the `draw` dialect the scratch path is always empty, so the
 	// spline starts on its own first knot there.
-	const bool continues = bl_path_get_size(path) != 0
+	const bool continues = bl_path_get_vertex_count(path) != 0
 		&& bl_path_get_last_vertex(path, &last) == BL_SUCCESS;
 
 	const uint32_t needed = count + (continues ? 1u : 0u);
