@@ -332,6 +332,40 @@ typedef struct {
 	REBDEC  point_ry;
 } B2D_NESTED;
 
+// Stores where to return to (and, for a `push` or a scope, the state to
+// restore) before a nested block is entered. Expects the locals of
+// cmd_blend2d_draw.
+#define SAVE_NESTED(is_push) \
+	nested[depth].series       = cmds; \
+	nested[depth].index        = index; \
+	nested[depth].push         = (is_push); \
+	nested[depth].has_fill     = has_fill; \
+	nested[depth].has_stroke   = has_stroke; \
+	nested[depth].stroke_width = stroke_width; \
+	nested[depth].point_rx     = point[2]; \
+	nested[depth].point_ry     = point[3];
+
+// A transformation or a clip may be followed by a block (as in Red, also from
+// a variable): then only the commands in it are drawn with it, in an isolated
+// state like in `push`. SCOPE_OPEN goes after the arguments are taken and
+// before the change is applied - so the state saved is the one before it -
+// SCOPE_ENTER after it is applied.
+#define SCOPE_BLOCK arg[ARG_BUFFER_SIZE - 1]
+#define SCOPE_OPEN \
+	scoped = fetch_block(cmds, index, &SCOPE_BLOCK); \
+	if (scoped) { \
+		if (depth >= MAX_BLOCK_DEPTH) goto error; \
+		if (BL_SUCCESS != bl_context_save(&ctx, NULL)) goto error; \
+		index++; \
+		SAVE_NESTED(TRUE) \
+	}
+#define SCOPE_ENTER \
+	if (scoped) { \
+		depth++; \
+		cmds  = (REBSER*)SCOPE_BLOCK.series; \
+		index = SCOPE_BLOCK.index; \
+	}
+
 // A block of commands at the position: a block, or a word (which is not a
 // command) or a get-word whose value is a block - so a block of commands may
 // be kept in a variable and reused.
@@ -411,6 +445,7 @@ COMMAND cmd_blend2d_draw(RXIFRM *frm, void *reb_ctx) {
 	// the positions to return to after the blocks between the commands
 	B2D_NESTED nested[MAX_BLOCK_DEPTH];
 	REBCNT  depth = 0;
+	REBOOL  scoped; // a transformation or a clip is followed by a block
 	REBINT  kw; // a keyword's value
 	REBDEC  sz, width;
 	REBDEC  font_size = 10.0;
@@ -475,9 +510,7 @@ COMMAND cmd_blend2d_draw(RXIFRM *frm, void *reb_ctx) {
 				cmd_pos = index;
 				goto error;
 			}
-			nested[depth].series = cmds;
-			nested[depth].index  = index;
-			nested[depth].push   = FALSE;
+			SAVE_NESTED(FALSE)
 			depth++;
 			cmds  = (REBSER*)arg[0].series;
 			index = arg[0].index;
@@ -1061,7 +1094,9 @@ COMMAND cmd_blend2d_draw(RXIFRM *frm, void *reb_ctx) {
 		// set before it. NOTE: they used to be the POST_* ops - in device pixels.
 		case W_BLEND2D_CMD_SCALE:
 			RESOLVE_NUMBER_OR_PAIR_ARG(0, 0);
+			SCOPE_OPEN
 			bl_context_apply_transform_op(&ctx, BL_TRANSFORM_OP_SCALE, doubles);
+			SCOPE_ENTER
 			break;
 
 
@@ -1069,13 +1104,18 @@ COMMAND cmd_blend2d_draw(RXIFRM *frm, void *reb_ctx) {
 			RESOLVE_NUMBER_ARG(0, 0);
 			TO_RADIANS(doubles[0]);
 			RESOLVE_PAIR_ARG_OPTIONAL(1, 1);
-			bl_context_apply_transform_op(&ctx, type ? BL_TRANSFORM_OP_ROTATE_PT : BL_TRANSFORM_OP_ROTATE, doubles);
+			mode = type ? BL_TRANSFORM_OP_ROTATE_PT : BL_TRANSFORM_OP_ROTATE;
+			SCOPE_OPEN
+			bl_context_apply_transform_op(&ctx, mode, doubles);
+			SCOPE_ENTER
 			break;
 
 
 		case W_BLEND2D_CMD_TRANSLATE:
 			RESOLVE_PAIR_ARG(0, 0);
+			SCOPE_OPEN
 			bl_context_apply_transform_op(&ctx, BL_TRANSFORM_OP_TRANSLATE, doubles);
+			SCOPE_ENTER
 			break;
 
 
@@ -1114,14 +1154,7 @@ COMMAND cmd_blend2d_draw(RXIFRM *frm, void *reb_ctx) {
 			if (type != RXT_BLOCK) goto error;
 			if (depth >= MAX_BLOCK_DEPTH) goto error;
 			if (BL_SUCCESS != bl_context_save(&ctx, NULL)) goto error;
-			nested[depth].series       = cmds;
-			nested[depth].index        = index;
-			nested[depth].push         = TRUE;
-			nested[depth].has_fill     = has_fill;
-			nested[depth].has_stroke   = has_stroke;
-			nested[depth].stroke_width = stroke_width;
-			nested[depth].point_rx     = point[2];
-			nested[depth].point_ry     = point[3];
+			SAVE_NESTED(TRUE)
 			depth++;
 			cmds  = (REBSER*)arg[0].series;
 			index = arg[0].index;
@@ -1162,7 +1195,9 @@ COMMAND cmd_blend2d_draw(RXIFRM *frm, void *reb_ctx) {
 				rect.y = doubles[1];
 				rect.w = doubles[2] - doubles[0];
 				rect.h = doubles[3] - doubles[1];
+				SCOPE_OPEN
 				bl_context_clip_to_rect_d(&ctx, &rect);
+				SCOPE_ENTER
 			}
 			break;
 

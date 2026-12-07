@@ -19,7 +19,7 @@ Rebol [
 
 ;; Between the commands there may be blocks and set-words (as in Red): a block
 ;; is drawn as if its commands were written in its place (the state is not
-;; isolated), and a set-word only marks a position in the block, so it is
+;; isolated, unlike in `push`), and a set-word only marks a position in the block, so it is
 ;; skipped. The block may be kept in a variable: a word (which is not a command
 ;; name) or a get-word whose value is a block is the same.
 
@@ -342,6 +342,7 @@ quad-by: [
 translate: [
     "Translate coordinate system by offset vector"
     offset [pair! "Translation vector (dx, dy)"]
+    commands [block! "Drawn with it, and only them (as in Red): in an isolated state, like in `push`; also from a word (not a command name) or a get-word" optional]
 ]
 scale: [
     "Scale coordinate system"
@@ -349,11 +350,13 @@ scale: [
         number! "Uniform scaling (sx=sy)"
         pair!   "Non-uniform scaling (sx, sy)"
     ]
+    commands [block! "Drawn with it, and only them (as in Red): in an isolated state, like in `push`; also from a word (not a command name) or a get-word" optional]
 ]
 rotate: [
     "Apply rotation transformation"
     angle  [number! "Rotation angle in degrees"]
     center [pair!   "Rotation center/pivot, in the current coordinates" optional]
+    commands [block! "Drawn with it, and only them (as in Red): in an isolated state, like in `push`; also from a word (not a command name) or a get-word" optional]
 ]
 reset-matrix: [
     "Reset transformation matrix to identity"
@@ -367,6 +370,7 @@ clip: [
         none!  "The whole image again - inside `push`, the clip area it started with (so does off; no bottom-right follows)"
     ]
     bottom-right [pair! "Bottom-right clip corner"]
+    commands [block! "Drawn with it, and only them (as in Red): in an isolated state, like in `push`; also from a word (not a command name) or a get-word" optional]
 ]
 clear: [
     "Make a rectangle transparent"

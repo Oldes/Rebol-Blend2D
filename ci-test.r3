@@ -1003,6 +1003,61 @@ group "draw: push"
 ]
 
 ;;=============================================================================
+group "draw: scoped transformations and clip"
+;;=============================================================================
+;; As in Red, a transformation or a clip may be followed by a block: only the
+;; commands in it are drawn with it, in an isolated state (like in `push`).
+;; NOTE: the block used to be drawn in place, so the change stayed.
+
+dot-at: [pen off fill 255.0.0 box 0x0 2x2]
+--test-- "translate with a block" [
+	(draw 16x16 compose/deep [clear-all translate 8x8 [(dot-at)] (dot-at)])
+	== draw 16x16 compose/deep [clear-all push [translate 8x8 (dot-at)] (dot-at)]
+]
+--test-- "the matrix is restored after the block" [
+	d: draw 16x16 compose/deep [clear-all translate 8x8 [] (dot-at)]
+	all [(px d 1 1) == 255.0.0  0 == pa d 9 9]
+]
+--test-- "the state is isolated in the block" [
+	d: draw 16x16 [clear-all translate 4x4 [pen off fill 255.0.0] box 8x8 12x12]
+	0 == pa d 10 10   ;; no fill after the block
+]
+--test-- "scale and rotate with a block" [
+	all [
+		(draw 16x16 compose/deep [clear-all scale 2 [(dot-at)]])       == draw 16x16 compose/deep [clear-all push [scale 2 (dot-at)]]
+		(draw 16x16 compose/deep [clear-all scale 2x3 [(dot-at)]])     == draw 16x16 compose/deep [clear-all push [scale 2x3 (dot-at)]]
+		(draw 16x16 compose/deep [clear-all rotate 90 8x8 [(dot-at)]]) == draw 16x16 compose/deep [clear-all push [rotate 90 8x8 (dot-at)]]
+		(draw 16x16 compose/deep [clear-all rotate 45 [(dot-at)]])     == draw 16x16 compose/deep [clear-all push [rotate 45 (dot-at)]]
+	]
+]
+--test-- "clip with a block" [
+	d: draw 16x16 [clear-all clip 0x0 8x16 [pen off fill 255.0.0 fill-all] pen off fill 0.0.255 box 0x0 16x16]
+	all [(px d 4 8) == 0.0.255  (px d 12 8) == 0.0.255]
+]
+--test-- "clip with a block is limited to it" [
+	d: draw 16x16 [clear-all clip 0x0 8x16 [pen off fill 255.0.0 fill-all] pen off fill 0.0.255 box 0x0 16x2]
+	all [(px d 4 8) == 255.0.0  0 == pa d 12 8  (px d 12 1) == 0.0.255]
+]
+--test-- "nested scoped blocks" [
+	(draw 16x16 compose/deep [clear-all translate 4x0 [translate 0x4 [(dot-at)] (dot-at)] (dot-at)])
+	== draw 16x16 compose/deep [clear-all push [translate 4x0 push [translate 0x4 (dot-at)] (dot-at)] (dot-at)]
+]
+--test-- "a scope from a variable" [
+	b: [box 0x0 2x2]
+	a: draw 16x16 [clear-all pen off fill 255.0.0 translate 8x8 b box 0x0 2x2]
+	all [
+		a == draw 16x16 [clear-all pen off fill 255.0.0 translate 8x8 :b box 0x0 2x2]
+		a == draw 16x16 [clear-all pen off fill 255.0.0 translate 8x8 [box 0x0 2x2] box 0x0 2x2]
+		(px a 9 9) == 255.0.0  (px a 1 1) == 255.0.0
+	]
+]
+--test-- "a command after a transformation is not its scope" [
+	;; (`box` is a command name, so it is not taken as a variable)
+	d: draw 16x16 [clear-all pen off fill 255.0.0 translate 8x8 box 0x0 2x2]
+	all [(px d 9 9) == 255.0.0  0 == pa d 1 1]
+]
+
+;;=============================================================================
 group "draw: vector arguments"
 ;;=============================================================================
 ;; NOTE: the position of a vector used to be subtracted from its tail

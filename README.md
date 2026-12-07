@@ -128,7 +128,7 @@ An invalid command (an unknown word, or arguments which do not fit) is skipped, 
 
 A keyword argument (written here as 'word) is a word or a lit-word: `pie` and `'pie` are the same. It is recognized before it would be evaluated, so a native or a variable named the same does not hide it. A word whose value is a keyword is also taken as that keyword; a get-word is always just its value (so a keyword when its value is one, even when it is named like a keyword itself). Where noted, an integer (the value of the Blend2D enumeration) is taken as well. A word which is not a keyword valid at that position makes the command skipped, or is left for what follows when the keyword is optional.
 
-Between the commands there may be blocks and set-words (as in Red): a block is drawn as if its commands were written in its place (the state is not isolated), and a set-word only marks a position in the block, so it is skipped. The block may be kept in a variable: a word (which is not a command name) or a get-word whose value is a block is the same.
+Between the commands there may be blocks and set-words (as in Red): a block is drawn as if its commands were written in its place (the state is not isolated, unlike in `push`), and a set-word only marks a position in the block, so it is skipped. The block may be kept in a variable: a word (which is not a command name) or a get-word whose value is a block is the same.
 
 Shapes are stroked by default (black, 1 wide); nothing is filled until a fill is set.
 
@@ -508,33 +508,36 @@ quad-by start segments
 Translate coordinate system by offset vector
 
 ```rebol
-translate offset
+translate offset [commands]
 ```
 
 * `offset` `pair!` Translation vector (dx, dy)
+* `commands` *(optional)* `block!` Drawn with it, and only them (as in Red): in an isolated state, like in `push`; also from a word (not a command name) or a get-word
 
 ### `scale`
 
 Scale coordinate system
 
 ```rebol
-scale factors
+scale factors [commands]
 ```
 
 * `factors`
   * `number!` Uniform scaling (sx=sy)
   * `pair!` Non-uniform scaling (sx, sy)
+* `commands` *(optional)* `block!` Drawn with it, and only them (as in Red): in an isolated state, like in `push`; also from a word (not a command name) or a get-word
 
 ### `rotate`
 
 Apply rotation transformation
 
 ```rebol
-rotate angle [center]
+rotate angle [center] [commands]
 ```
 
 * `angle` `number!` Rotation angle in degrees
 * `center` *(optional)* `pair!` Rotation center/pivot, in the current coordinates
+* `commands` *(optional)* `block!` Drawn with it, and only them (as in Red): in an isolated state, like in `push`; also from a word (not a command name) or a get-word
 
 ### `reset-matrix`
 
@@ -551,13 +554,14 @@ reset-matrix
 Set rectangular clipping region
 
 ```rebol
-clip top-left bottom-right
+clip top-left bottom-right [commands]
 ```
 
 * `top-left`
   * `pair!` Top-left clip corner
   * `none!` The whole image again - inside `push`, the clip area it started with (so does off; no bottom-right follows)
 * `bottom-right` `pair!` Bottom-right clip corner
+* `commands` *(optional)* `block!` Drawn with it, and only them (as in Red): in an isolated state, like in `push`; also from a word (not a command name) or a get-word
 
 ### `clear`
 
