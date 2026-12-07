@@ -1467,6 +1467,42 @@ stroke: func [path] [draw 16x16 compose/only [clear-all pen 0.0.0 line-width 2 s
 --test-- "the arc's flags as lit-words" [
 	(stroke [move 2x8 arc 14x8 8 8 0 sweep large]) == stroke [move 2x8 arc 14x8 8 8 0 'large 'sweep]
 ]
+--test-- "move-by in an empty path is relative to 0x0" [
+	(stroke [move 2x2 line 14x14]) == stroke [move-by 2x2 line 14x14]
+]
+--test-- "line-by takes each point relative to the previous one" [
+	(stroke [move 2x2 line 14x2 14x14]) == stroke [move 2x2 line-by 12x0 0x12]
+]
+--test-- "hline-by and vline-by" [
+	(stroke [move 2x2 hline 14 vline 14]) == stroke [move 2x2 hline-by 12 vline-by 12]
+]
+--test-- "arc-by" [
+	(stroke [move 2x8 arc 14x8 6 6 0 sweep]) == stroke [move 2x8 arc-by 12x0 6 6 0 sweep]
+]
+--test-- "curve-by: the control points are relative to the segment's start" [
+	(stroke [move 2x8 curve 2x2 8x2 8x8 8x14 14x14 14x8])
+	== stroke [move 2x8 curve-by 0x-6 6x-6 6x0 0x6 6x6 6x0]
+]
+--test-- "curv-by" [
+	(stroke [move 2x8 curve 2x2 8x2 8x8 curv 14x14 14x8])
+	== stroke [move 2x8 curve 2x2 8x2 8x8 curv-by 6x6 6x0]
+]
+--test-- "qcurve-by" [
+	(stroke [move 2x8 qcurve 5x2 8x8 11x14 14x8])
+	== stroke [move 2x8 qcurve-by 3x-6 6x0 3x6 6x0]
+]
+--test-- "qcurv-by" [
+	(stroke [move 2x8 qcurve 5x2 8x8 qcurv 14x8])
+	== stroke [move 2x8 qcurve 5x2 8x8 qcurv-by 6x0]
+]
+--test-- "after close, -by is relative to the start of the subpath" [
+	(stroke [move 2x2 line 8x2 8x8 close move 6x6 line 12x6])
+	== stroke [move 2x2 line 8x2 8x8 close move-by 4x4 line-by 6x0]
+]
+--test-- "a -by command takes its arguments from variables" [
+	d: 12x0
+	(stroke [move 2x2 line 14x2]) == stroke [move 2x2 line-by d]
+]
 --test-- "an unknown path command is skipped" [
 	q: path [nonsense 1 move 0x0 line 4x4]
 	2 <= q/size

@@ -72,17 +72,26 @@ extern u32 Blend2d_codec_word;
 words: [
 	cmd: [
 		move
+		move-by
 		line
+		line-by
 		curve
+		curve-by
 		curv
+		curv-by
 		cubic
 		cubic-by
 		quad
 		quad-by
 		hline
+		hline-by
 		vline
+		vline-by
 		qcurve
+		qcurve-by
 		qcurv
+		qcurv-by
+		arc-by
 
 		polygon
 		shape

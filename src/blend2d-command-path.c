@@ -26,12 +26,18 @@ static const B2D_KEYWORD kw_arc_flag[] = {
 };
 
 
+// The point the -by commands are relative to (see below); 0x0 for the
+// absolute ones. bl_path_get_last_vertex gives 0x0 when there is none.
+#define CURRENT_POINT(relative) \
+	if (relative) bl_path_get_last_vertex(path, &pos); \
+	else pos.x = pos.y = 0;
+
 // Evaluates the path dialect of `cmds` (starting at `index`) into `path`.
 // A bad command is skipped and the evaluation resumes at the next word which
 // names one - unless the log level says to stop, then FALSE is returned.
 REBOOL b2d_init_path_from_block(BLPathCore *path, REBSER *cmds, REBCNT index, const char *dialect) {
 	REBCNT cmd = 0, type, cmd_pos = 0;
-	REBOOL sweepFlag, largeFlag;
+	REBOOL sweepFlag, largeFlag, rel;
 	REBINT kw, flags;
 	BLPoint pos;
 	REBDEC doubles[DOUBLE_BUFFER_SIZE];
@@ -55,21 +61,32 @@ REBOOL b2d_init_path_from_block(BLPathCore *path, REBSER *cmds, REBCNT index, co
 		debug_print("path cmd index: %u cmd: %u\n", index, cmd);
 		switch (cmd) {
 
+		// The -by commands are relative to the current point - the end of the
+		// previous segment, or the start of the subpath after `close`, or 0x0
+		// in an empty path. A segment's control points are relative to the
+		// same point as its end.
 		case W_BLEND2D_CMD_MOVE:
+		case W_BLEND2D_CMD_MOVE_BY:
 			RESOLVE_PAIR_ARG(0, 0);
-			bl_path_move_to(path, doubles[0], doubles[1]);
+			CURRENT_POINT(cmd == W_BLEND2D_CMD_MOVE_BY);
+			bl_path_move_to(path, pos.x + doubles[0], pos.y + doubles[1]);
 			break;
 
 		case W_BLEND2D_CMD_LINE:
+		case W_BLEND2D_CMD_LINE_BY:
+			rel = (cmd == W_BLEND2D_CMD_LINE_BY);
 			RESOLVE_PAIR_ARG(0, 0);
-			bl_path_line_to(path, doubles[0], doubles[1]);
+			CURRENT_POINT(rel);
+			bl_path_line_to(path, pos.x + doubles[0], pos.y + doubles[1]);
 			while (RXT_PAIR == RL_GET_VALUE(cmds, index, &arg[0])) {
 				index++;
-				bl_path_line_to(path, (double)arg[0].pair.x, (double)arg[0].pair.y);
+				CURRENT_POINT(rel);
+				bl_path_line_to(path, pos.x + ARG_X(0), pos.y + ARG_Y(0));
 			}
 			break;
 
 		case W_BLEND2D_CMD_ARC:
+		case W_BLEND2D_CMD_ARC_BY:
 			RESOLVE_PAIR_ARG(0, 3);   // arc's end point
 			RESOLVE_NUMBER_ARG(1, 0); // radius of the circle along x axis
 			RESOLVE_NUMBER_ARG(2, 1); // radius of the circle along y axis
@@ -82,19 +99,26 @@ REBOOL b2d_init_path_from_block(BLPathCore *path, REBSER *cmds, REBCNT index, co
 			sweepFlag = (flags & 1) != 0;
 			largeFlag = (flags & 2) != 0;
 
-			bl_path_elliptic_arc_to(path, doubles[0], doubles[1], doubles[2], largeFlag, sweepFlag, doubles[3], doubles[4]);
+			CURRENT_POINT(cmd == W_BLEND2D_CMD_ARC_BY);
+			bl_path_elliptic_arc_to(path, doubles[0], doubles[1], doubles[2], largeFlag, sweepFlag, pos.x + doubles[3], pos.y + doubles[4]);
 			break;
 
 		case W_BLEND2D_CMD_CURVE:
+		case W_BLEND2D_CMD_CURVE_BY:
 			// A cubic Bezier curve is defined by a start point, an end point
 			// and two control points.
+			rel = (cmd == W_BLEND2D_CMD_CURVE_BY);
 			while (
 				RXT_PAIR == RL_GET_VALUE(cmds, index,     &arg[0]) &&
 				RXT_PAIR == RL_GET_VALUE(cmds, index + 1, &arg[1]) &&
 				RXT_PAIR == RL_GET_VALUE(cmds, index + 2, &arg[2])
 			) {
 				index += 3;
-				bl_path_cubic_to(path, ARG_X(0), ARG_Y(0), ARG_X(1), ARG_Y(1), ARG_X(2), ARG_Y(2));
+				CURRENT_POINT(rel);
+				bl_path_cubic_to(path,
+					pos.x + ARG_X(0), pos.y + ARG_Y(0),
+					pos.x + ARG_X(1), pos.y + ARG_Y(1),
+					pos.x + ARG_X(2), pos.y + ARG_Y(2));
 			}
 			break;
 
@@ -104,43 +128,60 @@ REBOOL b2d_init_path_from_block(BLPathCore *path, REBSER *cmds, REBCNT index, co
 			break;
 
 		case W_BLEND2D_CMD_CURV:
+		case W_BLEND2D_CMD_CURV_BY:
+			rel = (cmd == W_BLEND2D_CMD_CURV_BY);
 			while (
 				RXT_PAIR == RL_GET_VALUE(cmds, index,     &arg[0]) &&
 				RXT_PAIR == RL_GET_VALUE(cmds, index + 1, &arg[1])
 			) {
 				index += 2;
-				bl_path_smooth_cubic_to(path, ARG_X(0), ARG_Y(0), ARG_X(1), ARG_Y(1));
+				CURRENT_POINT(rel);
+				bl_path_smooth_cubic_to(path,
+					pos.x + ARG_X(0), pos.y + ARG_Y(0),
+					pos.x + ARG_X(1), pos.y + ARG_Y(1));
 			}
 			break;
 
 		case W_BLEND2D_CMD_QCURVE:
+		case W_BLEND2D_CMD_QCURVE_BY:
 			// A quadratic Bezier curve is defined by a start point, an end
 			// point and one control point.
+			rel = (cmd == W_BLEND2D_CMD_QCURVE_BY);
 			while (
 				RXT_PAIR == RL_GET_VALUE(cmds, index,     &arg[0]) &&
 				RXT_PAIR == RL_GET_VALUE(cmds, index + 1, &arg[1])
 			) {
 				index += 2;
-				bl_path_quad_to(path, ARG_X(0), ARG_Y(0), ARG_X(1), ARG_Y(1));
+				CURRENT_POINT(rel);
+				bl_path_quad_to(path,
+					pos.x + ARG_X(0), pos.y + ARG_Y(0),
+					pos.x + ARG_X(1), pos.y + ARG_Y(1));
 			}
 			break;
 
 		case W_BLEND2D_CMD_QCURV:
+		case W_BLEND2D_CMD_QCURV_BY:
+			rel = (cmd == W_BLEND2D_CMD_QCURV_BY);
 			while (RXT_PAIR == RL_GET_VALUE(cmds, index, &arg[0])) {
 				index += 1;
-				bl_path_smooth_quad_to(path, ARG_X(0), ARG_Y(0));
+				CURRENT_POINT(rel);
+				bl_path_smooth_quad_to(path, pos.x + ARG_X(0), pos.y + ARG_Y(0));
 			}
 			break;
 
 		case W_BLEND2D_CMD_HLINE:
+		case W_BLEND2D_CMD_HLINE_BY:
 			RESOLVE_NUMBER_ARG(0, 0);
 			bl_path_get_last_vertex(path, &pos);
+			if (cmd == W_BLEND2D_CMD_HLINE_BY) doubles[0] += pos.x;
 			bl_path_line_to(path, doubles[0], pos.y);
 			break;
 
 		case W_BLEND2D_CMD_VLINE:
+		case W_BLEND2D_CMD_VLINE_BY:
 			RESOLVE_NUMBER_ARG(0, 0);
 			bl_path_get_last_vertex(path, &pos);
+			if (cmd == W_BLEND2D_CMD_VLINE_BY) doubles[0] += pos.y;
 			bl_path_line_to(path, pos.x, doubles[0]);
 			break;
 

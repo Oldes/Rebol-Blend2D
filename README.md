@@ -736,6 +736,8 @@ A /flag is optional, like a function refinement: any of them, in any order. In t
 
 The smooth curves (curv, qcurv) take their first control point from the previous curve, reflected; with no curve before, it is the current point.
 
+The -by commands are relative to the current point: the end of the previous segment (after `close`, the start of the subpath; in an empty path, 0x0). All points of a segment, its control points too, are relative to the same point - the segment's start.
+
 ### `move`
 
 Move path pen to absolute position
@@ -745,6 +747,16 @@ move position
 ```
 
 * `position` `pair!` X/Y coordinates
+
+### `move-by`
+
+Move path pen by relative offset
+
+```rebol
+move-by offset
+```
+
+* `offset` `pair!` Delta (dx, dy)
 
 ### `line`
 
@@ -756,6 +768,16 @@ line points
 
 * `points` `pair! +` Absolute endpoint coordinates
 
+### `line-by`
+
+Add one or more relative line segments to current path
+
+```rebol
+line-by deltas
+```
+
+* `deltas` `pair! +` Relative deltas from current position
+
 ### `hline`
 
 Add horizontal line to path end X coordinate
@@ -765,6 +787,16 @@ hline x
 ```
 
 * `x` `number!` X position (Y stays same)
+
+### `hline-by`
+
+Add horizontal line by relative delta X
+
+```rebol
+hline-by dx
+```
+
+* `dx` `number!` Delta X (Y stays same)
 
 ### `vline`
 
@@ -776,6 +808,16 @@ vline y
 
 * `y` `number!` Y position (X stays same)
 
+### `vline-by`
+
+Add vertical line by relative delta Y
+
+```rebol
+vline-by dy
+```
+
+* `dy` `number!` Delta Y (X stays same)
+
 ### `arc`
 
 Add elliptical arc to path
@@ -785,6 +827,21 @@ arc end-point rx ry rotation [/sweep] [/large]
 ```
 
 * `end-point` `pair!` Arc endpoint coordinates
+* `rx` `number!` X-axis radius
+* `ry` `number!` Y-axis radius
+* `rotation` `number!` Ellipse rotation angle in degrees
+* `/sweep` *(optional)* Use positive sweep direction
+* `/large` *(optional)* Use large-arc (>180°) instead of small-arc
+
+### `arc-by`
+
+Add elliptical arc with relative endpoint
+
+```rebol
+arc-by end-delta rx ry rotation [/sweep] [/large]
+```
+
+* `end-delta` `pair!` Relative arc endpoint delta
 * `rx` `number!` X-axis radius
 * `ry` `number!` Y-axis radius
 * `rotation` `number!` Ellipse rotation angle in degrees
@@ -803,6 +860,18 @@ curve control1 control2 end-point
 * `control2` `pair!` Second control point
 * `end-point` `pair!` Endpoint coordinates
 
+### `curve-by`
+
+Add one or more relative cubic Bézier segments
+
+```rebol
+curve-by control1 control2 end-delta
+```
+
+* `control1` `pair!` Relative first control point
+* `control2` `pair!` Relative second control point
+* `end-delta` `pair!` Relative endpoint delta
+
 ### `curv`
 
 Add one or more smooth cubic Bézier segments
@@ -813,6 +882,17 @@ curv control2 end-point
 
 * `control2` `pair!` Second control point
 * `end-point` `pair!` Endpoint coordinates
+
+### `curv-by`
+
+Add one or more relative smooth cubic Bézier segments
+
+```rebol
+curv-by control2 end-delta
+```
+
+* `control2` `pair!` Relative second control point
+* `end-delta` `pair!` Relative endpoint delta
 
 ### `qcurve`
 
@@ -825,6 +905,17 @@ qcurve control end-point
 * `control` `pair!` Control point
 * `end-point` `pair!` Endpoint coordinates
 
+### `qcurve-by`
+
+Add one or more relative quadratic Bézier segments
+
+```rebol
+qcurve-by control end-delta
+```
+
+* `control` `pair!` Relative control point
+* `end-delta` `pair!` Relative endpoint delta
+
 ### `qcurv`
 
 Add one or more smooth quadratic Bézier segments
@@ -834,6 +925,16 @@ qcurv end-point
 ```
 
 * `end-point` `pair!` Endpoint coordinates
+
+### `qcurv-by`
+
+Add one or more relative smooth quadratic Bézier segments
+
+```rebol
+qcurv-by end-delta
+```
+
+* `end-delta` `pair!` Relative endpoint delta
 
 ### `spline`
 
