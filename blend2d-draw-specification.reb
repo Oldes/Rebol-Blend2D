@@ -429,6 +429,7 @@ font: [
     source [
         file!   "Font file"
         string! "Font file as a local path"
+        binary! "Font data, from its position"
         handle! "Font loaded by `font` (the file is not read again)"
     ]
 ]

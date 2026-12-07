@@ -100,6 +100,9 @@ REBSER* b2d_file_arg(RXIARG *arg, REBCNT type);
 BLResult b2d_init_image_from_file(BLImageCore *image, REBSER *file_name);
 BLResult b2d_init_image_from_arg(BLImageCore *image, RXIARG *arg, REBCNT type);
 
+// blend2d-command-font.c - a font face from a binary's data, from its position
+BLResult b2d_font_face_from_binary(BLFontFaceCore *face, REBSER *bin, REBCNT index);
+
 // blend2d-command-path.c - fills `path` from the path dialect in `cmds`;
 // FALSE when an invalid command stops the evaluation (see the log level).
 // `dialect` names it in the messages.

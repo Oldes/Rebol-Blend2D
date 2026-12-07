@@ -1031,6 +1031,13 @@ COMMAND cmd_blend2d_draw(RXIFRM *frm, void *reb_ctx) {
 				debug_print("Font handle: %p\n", (void*)font_face_ext);
 				if (BL_SUCCESS != bl_font_create_from_face(&font, font_face_ext, (float)font_size)) goto error;
 			}
+			else if (type == RXT_BINARY) {
+				// the font's data, from its position
+				font_face_ext = NULL;
+				bl_font_face_reset(&font_face);
+				if (BL_SUCCESS != b2d_font_face_from_binary(&font_face, (REBSER*)arg[0].series, arg[0].index)) goto error;
+				if (BL_SUCCESS != bl_font_create_from_face(&font, &font_face, (float)font_size)) goto error;
+			}
 			else if (type == RXT_FILE || type == RXT_STRING) {
 				REBSER *file = b2d_file_arg(&arg[0], type);
 				font_face_ext = NULL;

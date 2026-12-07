@@ -676,6 +676,7 @@ font source
 * `source`
   * `file!` Font file
   * `string!` Font file as a local path
+  * `binary!` Font data, from its position
   * `handle!` Font loaded by `font` (the file is not read again)
 
 ### `text`
@@ -872,7 +873,7 @@ Prepares path object
 
 #### `font` `:file`
 Prepares font handle
-* `file` `[file! string!]` Font location or name
+* `file` `[file! string! binary!]` Font location or name, or its data
 
 #### `image` `:from`
 Prepares Blend2D's native image

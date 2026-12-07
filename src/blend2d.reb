@@ -270,7 +270,7 @@ commands: [
 	]
 	font: [
 		{Prepares font handle}
-		file [file! string!] "Font location or name"
+		file [file! string! binary!] "Font location or name, or its data"
 	]
 	image: [
 		{Prepares Blend2D's native image}

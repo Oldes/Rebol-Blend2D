@@ -1525,6 +1525,26 @@ either font-file [
 	--test-- "text vectorial as a lit-word" [
 		(txv/lit [pen 255.0.0 line-width 3 fill 0.0.0]) == (txv [pen 255.0.0 line-width 3 fill 0.0.0])
 	]
+	;; A font can be given as its data, as in AGG.
+	ref: draw 60x40 [clear-all font f text 5x32 30 "Hg"]
+	--test-- "a font as data in draw" [
+		ref == draw 60x40 compose [clear-all font (read font-file) text 5x32 30 "Hg"]
+	]
+	--test-- "the data from its position" [
+		ref == draw 60x40 compose [clear-all font (next join #{00} read font-file) text 5x32 30 "Hg"]
+	]
+	--test-- "a font handle from the data" [
+		h2: font read font-file
+		all [handle? h2  ref == draw 60x40 compose [clear-all font (h2) text 5x32 30 "Hg"]]
+	]
+	--test-- "a font handle from the data has the same info" [
+		all [h2/glyphs == f/glyphs  h2/face-type == f/face-type]
+	]
+	--test-- "data which is not a font is skipped" [
+		d: draw 40x40 [clear-all font #{00010203} fill 255.0.0 fill-all]
+		is? (px d 2 2) 255.0.0
+	]
+	--rejects-- "font of data which is not a font" [font #{00010203}]
 	--test-- "a font handle survives being used twice" [
 		image? draw 64x32 [fill 255.255.255 font f text 2x12 10 "A" text 2x28 10 "B"]
 	]
