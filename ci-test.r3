@@ -1312,6 +1312,23 @@ group "draw: images"
 	d: draw 8x8 [clear-all image src 0x0 8x8]
 	all [(px d 0 0) == 0.255.0  (px d 7 7) == 0.255.0]
 ]
+--test-- "a percent scales the image by its own size" [
+	d: draw 8x8 [clear-all image src 0x0 200%]
+	all [(px d 0 0) == 0.255.0  (px d 7 7) == 0.255.0]
+]
+--test-- "a percent below 100% shrinks the image" [
+	d: draw 8x8 [clear-all image src 0x0 50%]
+	all [(px d 0 0) == 0.255.0  0 == pa d 3 3]
+]
+--test-- "a percent scale from a variable" [
+	s: 200%
+	d: draw 8x8 [clear-all image src 0x0 s]
+	(px d 7 7) == 0.255.0
+]
+--test-- "a command after a percent scale is still evaluated" [
+	d: draw 8x8 [clear-all image src 0x0 50% pen off fill 255.0.0 box 6x6 8x8]
+	is? (px d 7 7) 255.0.0
+]
 ;; NOTE: the size of a scaled blit used to be counted twice, so the command
 ;; which followed it was swallowed.
 --test-- "a command after a scaled blit is still evaluated" [

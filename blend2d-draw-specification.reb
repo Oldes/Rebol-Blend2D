@@ -463,5 +463,9 @@ image: [
         pair!   "An empty image of that size"
     ]
     position [pair! "Top-left destination position"]
-    size     [pair! "Destination size" optional]
+    scale [
+        optional
+        percent! "Relative scale factor"
+        pair!    "Absolute destination image size"
+    ]
 ]

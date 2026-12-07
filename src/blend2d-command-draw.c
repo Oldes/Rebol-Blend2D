@@ -994,17 +994,22 @@ COMMAND cmd_blend2d_draw(RXIFRM *frm, void *reb_ctx) {
 			pt.x = doubles[0];
 			pt.y = doubles[1];
 
-			// size of the destination rectangle (optional):
-			// NOTE: the value is already consumed by the macro - the old code
-			// skipped one more value here.
-			RESOLVE_PAIR_ARG_OPTIONAL(2, 0)
+			// size of the destination rectangle (optional): a pair is the
+			// size itself, a percent scales the image's own size
+			RESOLVE_ARG(2)
 			if (type == RXT_PAIR) {
 				scaledImage = TRUE;
-				rect.x = pt.x;
-				rect.y = pt.y;
-				rect.w = doubles[0];
-				rect.h = doubles[1];
+				rect.w = arg[2].pair.x;
+				rect.h = arg[2].pair.y;
 			}
+			else if (type == RXT_PERCENT) {
+				scaledImage = TRUE;
+				rect.w = rectI.w * arg[2].dec64;
+				rect.h = rectI.h * arg[2].dec64;
+			}
+			else index--;
+			rect.x = pt.x;
+			rect.y = pt.y;
 			debug_print("blitImage size: %i %i at: %f %f\n", rectI.w, rectI.h, pt.x, pt.y);
 			if (scaledImage) {
 				bl_context_blit_scaled_image_d(&ctx, &rect, current_img, &rectI);

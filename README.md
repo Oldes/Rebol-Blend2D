@@ -713,7 +713,7 @@ shape path-data
 Draw an image at its size, or scaled, through the current matrix
 
 ```rebol
-image img position [size]
+image img position [scale]
 ```
 
 * `img`
@@ -722,7 +722,9 @@ image img position [size]
   * `file!` Image file, decoded for this draw (an error when it cannot be)
   * `pair!` An empty image of that size
 * `position` `pair!` Top-left destination position
-* `size` *(optional)* `pair!` Destination size
+* `scale` *(optional)*
+  * `percent!` Relative scale factor
+  * `pair!` Absolute destination image size
 
 # Blend2D Path dialect
 
