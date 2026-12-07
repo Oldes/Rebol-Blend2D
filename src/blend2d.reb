@@ -76,7 +76,9 @@ words: [
 		curve
 		curv
 		cubic
+		cubic-by
 		quad
+		quad-by
 		hline
 		vline
 		qcurve

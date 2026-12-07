@@ -310,6 +310,31 @@ cubic: [
     ]
 ]
 
+cubic-by: [
+    "Draw cubic Bézier spline, the segments relative to their start"
+    start [pair! "Initial position (moveTo)"]
+    segments [
+        "Sets of 3 pairs per cubic segment: control1 control2 end, relative to the segment's start"
+        pair! 3 + "Sequential cubic Bézier segments"
+    ]
+]
+quad: [
+    "Draw quadratic Bézier spline (moveTo + quadricCurveTo segments)"
+    start [pair! "Initial position (moveTo)"]
+    segments [
+        "Sets of 2 pairs per quadratic segment: control end"
+        pair! 2 + "Sequential quadratic Bézier segments"
+    ]
+]
+quad-by: [
+    "Draw quadratic Bézier spline, the segments relative to their start"
+    start [pair! "Initial position (moveTo)"]
+    segments [
+        "Sets of 2 pairs per quadratic segment: control end, relative to the segment's start"
+        pair! 2 + "Sequential quadratic Bézier segments"
+    ]
+]
+
 ;- Transformations -------------------------------------------------------------
 ;; Each transformation works in the current coordinates (the ones the following
 ;; commands are drawn in), like in SVG or Canvas.

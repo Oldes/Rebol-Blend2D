@@ -683,23 +683,41 @@ COMMAND cmd_blend2d_draw(RXIFRM *frm, void *reb_ctx) {
 			break;
 
 
+		// Bezier splines from the start point: cubic segments (3 pairs:
+		// control1 control2 end) or quadratic ones (2 pairs: control end);
+		// with -by, each segment relative to its start (the previous end).
+		// NOTE: only `cubic` used to be there.
 		case W_BLEND2D_CMD_CUBIC:
-
-			type = RL_GET_VALUE(cmds, index++, &arg[0]);
-			if (RXT_PAIR == type) {
-				bl_path_move_to(&path, (double)arg[0].pair.x, (double)arg[0].pair.y);
-			} else goto error;
-			while (FETCH_3_PAIRS(cmds, index, arg[1], arg[2], arg[3])) {
-				bl_path_cubic_to(&path,
-					(double)arg[1].pair.x, (double)arg[1].pair.y,
-					(double)arg[2].pair.x, (double)arg[2].pair.y,
-					(double)arg[3].pair.x, (double)arg[3].pair.y
-				);
-				index += 3;
+		case W_BLEND2D_CMD_CUBIC_BY:
+		case W_BLEND2D_CMD_QUAD:
+		case W_BLEND2D_CMD_QUAD_BY:
+			bl_path_reset(&path);
+			RESOLVE_PAIR_ARG(0, 0) // start
+			bl_path_move_to(&path, doubles[0], doubles[1]);
+			pt.x = doubles[0];
+			pt.y = doubles[1];
+			if (cmd == W_BLEND2D_CMD_CUBIC || cmd == W_BLEND2D_CMD_CUBIC_BY) {
+				while (FETCH_3_PAIRS(cmds, index, arg[1], arg[2], arg[3])) {
+					if (cmd == W_BLEND2D_CMD_CUBIC) pt.x = pt.y = 0; // absolute
+					bl_path_cubic_to(&path,
+						pt.x + arg[1].pair.x, pt.y + arg[1].pair.y,
+						pt.x + arg[2].pair.x, pt.y + arg[2].pair.y,
+						pt.x + arg[3].pair.x, pt.y + arg[3].pair.y);
+					bl_path_get_last_vertex(&path, &pt);
+					index += 3;
+				}
 			}
-			if (has_fill  ) bl_context_fill_path_d  (&ctx, &origin, &path);
-			if (has_stroke && stroke_width > 0) bl_context_stroke_path_d(&ctx, &origin, &path);
-
+			else {
+				while (FETCH_2_PAIRS(cmds, index, arg[1], arg[2])) {
+					if (cmd == W_BLEND2D_CMD_QUAD) pt.x = pt.y = 0; // absolute
+					bl_path_quad_to(&path,
+						pt.x + arg[1].pair.x, pt.y + arg[1].pair.y,
+						pt.x + arg[2].pair.x, pt.y + arg[2].pair.y);
+					bl_path_get_last_vertex(&path, &pt);
+					index += 2;
+				}
+			}
+			DRAW_GEOMETRY(ctx, BL_GEOMETRY_TYPE_PATH, &path)
 			bl_path_reset(&path);
 			break;
 

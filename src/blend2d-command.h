@@ -183,6 +183,10 @@ int BLFontFace_mold(REBHOB *hob, REBSER *str);
 #define RESOLVE_STRING_ARG(a) RESOLVE_ARG(a) \
 	if (type != RXT_STRING) goto error;
 
+#define FETCH_2_PAIRS(c, i, a1, a2) ( \
+	   RXT_PAIR == RL_GET_VALUE(c, i,   &a1) \
+	&& RXT_PAIR == RL_GET_VALUE(c, i+1, &a2))
+
 #define FETCH_3_PAIRS(c, i, a1, a2, a3) ( \
 	   RXT_PAIR == RL_GET_VALUE(c, i,   &a1) \
 	&& RXT_PAIR == RL_GET_VALUE(c, i+1, &a2) \
