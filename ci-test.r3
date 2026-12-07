@@ -914,6 +914,95 @@ group "draw: blocks and set-words between commands"
 ]
 
 ;;=============================================================================
+group "draw: push"
+;;=============================================================================
+;; Each test changes one part of the state inside `push` and then draws with
+;; it outside - the drawing must use the state from before the `push`.
+
+--test-- "push restores the fill" [
+	d: draw 16x16 [clear-all pen off fill 255.0.0 push [fill 0.255.0] box 0x0 16x16]
+	is? (px d 8 8) 255.0.0
+]
+--test-- "push restores a disabled fill" [
+	d: draw 16x16 [clear-all pen off fill off push [fill 0.255.0] box 0x0 16x16]
+	0 == pa d 8 8
+]
+--test-- "push restores the pen" [
+	d: draw 16x16 [clear-all pen 255.0.0 line-width 4 push [pen 0.255.0] line 0x8 16x8]
+	is? (px d 8 8) 255.0.0
+]
+--test-- "push restores a disabled pen" [
+	d: draw 16x16 [clear-all pen off line-width 4 push [pen 0.255.0] line 0x8 16x8]
+	0 == pa d 8 8
+]
+--test-- "push restores the line width" [
+	d: draw 16x16 [clear-all pen 255.0.0 line-width 2 push [line-width 12] line 0x8 16x8]
+	0 == pa d 8 2
+]
+--test-- "push restores the matrix" [
+	d: draw 16x16 [clear-all pen off fill 255.0.0 push [translate 8x8] box 0x0 4x4]
+	all [(px d 2 2) == 255.0.0  0 == pa d 10 10]
+]
+--test-- "push restores the clip" [
+	d: draw 16x16 [clear-all pen off fill 255.0.0 push [clip 0x0 4x4] box 0x0 16x16]
+	is? (px d 12 12) 255.0.0
+]
+--test-- "push restores the alpha" [
+	d: draw 16x16 [clear-all pen off fill 255.0.0 push [alpha 0.2] box 0x0 16x16]
+	255 == pa d 8 8
+]
+--test-- "push restores the blend mode" [
+	d: draw 16x16 [clear-all pen off fill 255.0.0 push [blend clear] box 0x0 16x16]
+	all [(px d 8 8) == 255.0.0  255 == pa d 8 8]
+]
+--test-- "push restores the point size" [
+	d: draw 16x16 [clear-all pen off fill 255.0.0 point-size 2 push [point-size 12] point 8x8]
+	0 == pa d 8 3
+]
+--test-- "push restores a fill gradient" [
+	d: draw 16x16 [
+		clear-all pen off fill linear [255.0.0 0.0.255] 0x0 16x0
+		push [fill linear [0.255.0 0.255.0] 0x0 16x0]
+		box 0x0 16x16
+	]
+	l: px d 1 8  r: px d 14 8
+	any [
+		all [l/2 < 50  r/2 < 50  l/1 > r/1  r/3 > l/3]
+		reform ["left" mold l "right" mold r]
+	]
+]
+--test-- "push restores an image fill" [
+	red-img: make image! [4x4 255.0.0]
+	d: draw 16x16 [clear-all pen off fill red-img push [fill src] box 0x0 16x16]
+	is? (px d 2 2) 255.0.0
+]
+--test-- "push nests" [
+	d: draw 16x16 [
+		clear-all pen off fill 255.0.0
+		push [fill 0.255.0 push [fill 0.0.255] box 0x0 8x16]
+		box 8x0 16x16
+	]
+	all [(px d 4 8) == 0.255.0  (px d 12 8) == 255.0.0]
+]
+--test-- "the state set inside push is used inside it" [
+	d: draw 16x16 [clear-all pen off fill 255.0.0 push [fill 0.255.0 box 0x0 16x16]]
+	is? (px d 8 8) 0.255.0
+]
+--test-- "clip none in a push ends with it" [
+	d: draw 8x8 [clear-all clip 0x0 4x4 push [clip none] pen off fill 255.0.0 fill-all]
+	all [255 == pa d 1 1  0 == pa d 6 6]
+]
+--test-- "push takes a block from a variable" [
+	b: [fill 0.255.0 box 0x0 16x16]
+	d: draw 16x16 [clear-all pen off fill 255.0.0 push b]
+	is? (px d 8 8) 0.255.0
+]
+--test-- "push without a block is skipped" [
+	d: draw 8x8 [clear-all push 1x1 fill 255.0.0 fill-all]
+	is? (px d 4 4) 255.0.0
+]
+
+;;=============================================================================
 group "draw: vector arguments"
 ;;=============================================================================
 ;; NOTE: the position of a vector used to be subtracted from its tail
@@ -1381,6 +1470,10 @@ b2d/set-log-level 2
 --test-- "error: a font which cannot be loaded" [
 	m: thrown [draw 40x40 [font %no-such-font.ttf]]
 	all [string? m  find m "font"  true]
+]
+--test-- "error: inside push" [
+	m: thrown [draw 8x8 [push [blend round] box 1x1 2x2]]
+	all [string? m  find m "blend round"  true]
 ]
 --test-- "error: inside a block between commands" [
 	m: thrown [draw 8x8 [fill 255.0.0 [box foo]]]

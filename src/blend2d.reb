@@ -118,6 +118,7 @@ words: [
 		clip
 
 		font
+		push
 		spline
 		;- aliases (for compatibility)
 		fill-pen ; alias for `fill`

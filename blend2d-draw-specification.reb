@@ -364,7 +364,7 @@ clip: [
     "Set rectangular clipping region"
     top-left [
         pair!  "Top-left clip corner"
-        none!  "The whole image again (so does off; no bottom-right follows)"
+        none!  "The whole image again - inside `push`, the clip area it started with (so does off; no bottom-right follows)"
     ]
     bottom-right [pair! "Bottom-right clip corner"]
 ]
@@ -378,6 +378,12 @@ clear-all: [
 ]
 fill-all: [
     "Fill the whole image (within the clip area) with the current fill - also when the filling is off"
+]
+
+;- Scoping ---------------------------------------------------------------------
+push: [
+    "Push state, execute block, then pop state (scoping group); the font is not restored"
+    block [block! "Drawing commands executed in isolated state"]
 ]
 
 ;- Text ------------------------------------------------------------------------

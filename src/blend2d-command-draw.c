@@ -315,8 +315,22 @@ done:
 }
 
 
-// How deep blocks between the commands may be nested.
+// How deep blocks between the commands (and `push`) may be nested.
 #define MAX_BLOCK_DEPTH 64
+
+// Where to return to after a nested block. For `push`, also the state to
+// restore - the part of it which is not Blend2D's own (bl_context_save keeps
+// that: the matrix, clip, styles, alpha, blend mode and stroke options).
+typedef struct {
+	REBSER *series;
+	REBCNT  index;
+	REBOOL  push;
+	REBOOL  has_fill;
+	REBOOL  has_stroke;
+	REBDEC  stroke_width;
+	REBDEC  point_rx;
+	REBDEC  point_ry;
+} B2D_NESTED;
 
 // A block of commands at the position: a block, or a word (which is not a
 // command) or a get-word whose value is a block - so a block of commands may
@@ -395,7 +409,7 @@ COMMAND cmd_blend2d_draw(RXIFRM *frm, void *reb_ctx) {
 	REBOOL  has_font = FALSE; // a font was loaded
 	REBOOL  stopped  = FALSE; // an invalid command stopped the evaluation (see the log level)
 	// the positions to return to after the blocks between the commands
-	struct { REBSER *series; REBCNT index; } nested[MAX_BLOCK_DEPTH];
+	B2D_NESTED nested[MAX_BLOCK_DEPTH];
 	REBCNT  depth = 0;
 	REBINT  kw; // a keyword's value
 	REBDEC  sz, width;
@@ -438,6 +452,14 @@ COMMAND cmd_blend2d_draw(RXIFRM *frm, void *reb_ctx) {
 			depth--;
 			cmds  = nested[depth].series;
 			index = nested[depth].index;
+			if (nested[depth].push) {
+				bl_context_restore(&ctx, NULL);
+				has_fill     = nested[depth].has_fill;
+				has_stroke   = nested[depth].has_stroke;
+				stroke_width = nested[depth].stroke_width;
+				point[2]     = nested[depth].point_rx;
+				point[3]     = nested[depth].point_ry;
+			}
 			continue;
 		}
 		// Between the commands (as in Red): a block (also from a variable) is
@@ -455,6 +477,7 @@ COMMAND cmd_blend2d_draw(RXIFRM *frm, void *reb_ctx) {
 			}
 			nested[depth].series = cmds;
 			nested[depth].index  = index;
+			nested[depth].push   = FALSE;
 			depth++;
 			cmds  = (REBSER*)arg[0].series;
 			index = arg[0].index;
@@ -1081,6 +1104,27 @@ COMMAND cmd_blend2d_draw(RXIFRM *frm, void *reb_ctx) {
 				bl_context_set_comp_op(&ctx, BL_COMP_OP_SRC_OVER);
 			}
 			else goto error;
+			break;
+
+
+		case W_BLEND2D_CMD_PUSH:
+			// The block is drawn in an isolated state: whatever it sets is
+			// restored when it ends.
+			RESOLVE_ARG(0)
+			if (type != RXT_BLOCK) goto error;
+			if (depth >= MAX_BLOCK_DEPTH) goto error;
+			if (BL_SUCCESS != bl_context_save(&ctx, NULL)) goto error;
+			nested[depth].series       = cmds;
+			nested[depth].index        = index;
+			nested[depth].push         = TRUE;
+			nested[depth].has_fill     = has_fill;
+			nested[depth].has_stroke   = has_stroke;
+			nested[depth].stroke_width = stroke_width;
+			nested[depth].point_rx     = point[2];
+			nested[depth].point_ry     = point[3];
+			depth++;
+			cmds  = (REBSER*)arg[0].series;
+			index = arg[0].index;
 			break;
 
 

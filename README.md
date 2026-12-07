@@ -556,7 +556,7 @@ clip top-left bottom-right
 
 * `top-left`
   * `pair!` Top-left clip corner
-  * `none!` The whole image again (so does off; no bottom-right follows)
+  * `none!` The whole image again - inside `push`, the clip area it started with (so does off; no bottom-right follows)
 * `bottom-right` `pair!` Bottom-right clip corner
 
 ### `clear`
@@ -585,6 +585,18 @@ Fill the whole image (within the clip area) with the current fill - also when th
 ```rebol
 fill-all
 ```
+
+## Scoping
+
+### `push`
+
+Push state, execute block, then pop state (scoping group); the font is not restored
+
+```rebol
+push block
+```
+
+* `block` `block!` Drawing commands executed in isolated state
 
 ## Text
 
