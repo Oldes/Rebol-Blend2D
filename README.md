@@ -268,7 +268,9 @@ Set point size for subsequent point drawing operations
 point-size size
 ```
 
-* `size` `number!` Diameter (2 by default)
+* `size`
+  * `number!` Diameter (2 by default)
+  * `pair!` Width/height
 
 ### `blend` / `composite`
 

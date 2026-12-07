@@ -368,6 +368,16 @@ group "draw: geometry"
 	d: draw 16x16 [clear-all fill 255.0.0 point-size 8 point 8x8]
 	all [(px d 8 8) == 255.0.0  0 == pa d 0 0]
 ]
+;; NOTE: a pair used to be refused.
+dot: func [size] [draw 16x16 compose [clear-all pen off fill 255.0.0 point-size (size) point 8x8]]
+--test-- "point-size is the diameter" [
+	d: dot 8   ;; 4 to 12
+	all [(px d 5 8) == 255.0.0  (px d 10 8) == 255.0.0  0 == pa d 2 8  0 == pa d 13 8]
+]
+--test-- "point-size as a pair is the width and height" [
+	d: dot 8x4 ;; 4 to 12, 6 to 10
+	all [(px d 5 8) == 255.0.0  (px d 8 7) == 255.0.0  0 == pa d 8 4  0 == pa d 8 11]
+]
 --test-- "several points at once" [
 	d: draw 16x16 [clear-all fill 255.0.0 point-size 4 point 4x4 12x12]
 	all [(px d 4 4) == 255.0.0  (px d 12 12) == 255.0.0]

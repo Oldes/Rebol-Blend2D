@@ -154,7 +154,10 @@ alpha: [
 
 point-size: [
     "Set point size for subsequent point drawing operations"
-    size [number! "Diameter (2 by default)"]
+    size [
+        number! "Diameter (2 by default)"
+        pair!   "Width/height"
+    ]
 ]
 
 blend:

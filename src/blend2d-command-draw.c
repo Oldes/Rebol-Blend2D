@@ -400,7 +400,7 @@ COMMAND cmd_blend2d_draw(RXIFRM *frm, void *reb_ctx) {
 	REBINT  kw; // a keyword's value
 	REBDEC  sz, width;
 	REBDEC  font_size = 10.0;
-	REBDEC  point[4] = { 0, 0, 1.0, 1.0 }; // default size of the point is 2px
+	REBDEC  point[4] = { 0, 0, 1.0, 1.0 }; // an ellipse: center and radii (the default point is 2px)
 
 	REBDEC doubles[DOUBLE_BUFFER_SIZE];
 	RXIARG arg[ARG_BUFFER_SIZE];
@@ -782,7 +782,7 @@ COMMAND cmd_blend2d_draw(RXIFRM *frm, void *reb_ctx) {
 				while (type == RXT_PAIR) {
 					point[0] = arg[0].pair.x;
 					point[1] = arg[0].pair.y;
-					DRAW_GEOMETRY(ctx, BL_GEOMETRY_TYPE_CIRCLE, point);
+					DRAW_GEOMETRY(ctx, BL_GEOMETRY_TYPE_ELLIPSE, point);
 					RESOLVE_ARG(0);
 				}
 				index--; // the last resolved value is not a pair anymore
@@ -799,7 +799,7 @@ COMMAND cmd_blend2d_draw(RXIFRM *frm, void *reb_ctx) {
 					point[0] = data[0];
 					point[1] = data[1];
 					data += 2;
-					DRAW_GEOMETRY(ctx, BL_GEOMETRY_TYPE_CIRCLE, point);
+					DRAW_GEOMETRY(ctx, BL_GEOMETRY_TYPE_ELLIPSE, point);
 				}
 			}
 			else if (RXT_BLOCK == type) {
@@ -810,7 +810,7 @@ COMMAND cmd_blend2d_draw(RXIFRM *frm, void *reb_ctx) {
 				while (RXT_PAIR == type) {
 					point[0] = (double)arg[0].pair.x;
 					point[1] = (double)arg[0].pair.y;
-					DRAW_GEOMETRY(ctx, BL_GEOMETRY_TYPE_CIRCLE, point);
+					DRAW_GEOMETRY(ctx, BL_GEOMETRY_TYPE_ELLIPSE, point);
 					type = RL_GET_VALUE(blk, ++ind, &arg[0]);
 				}
 			}
@@ -819,9 +819,11 @@ COMMAND cmd_blend2d_draw(RXIFRM *frm, void *reb_ctx) {
 
 
 		case W_BLEND2D_CMD_POINT_SIZE:
-			RESOLVE_NUMBER_ARG(1, 0); // diameter
+			// a diameter, or the width and height
+			// NOTE: a pair used to be refused.
+			RESOLVE_NUMBER_OR_PAIR_ARG(1, 0);
 			point[2] = doubles[0] * 0.5;
-			point[3] = doubles[0] * 0.5;
+			point[3] = doubles[1] * 0.5;
 			break;
 
 
