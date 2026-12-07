@@ -539,6 +539,57 @@ rotate angle [center] [commands]
 * `center` *(optional)* `pair!` Rotation center/pivot, in the current coordinates
 * `commands` *(optional)* `block!` Drawn with it, and only them (as in Red): in an isolated state, like in `push`; also from a word (not a command name) or a get-word
 
+### `skew`
+
+Apply skew/shear transformation
+
+```rebol
+skew angles [pivot] [commands]
+```
+
+* `angles`
+  * `pair!` Skew angles sx,sy in degrees
+  * `number!` Skew angle sx in degrees (sy is 0)
+* `pivot` *(optional)* `pair!` Optional pivot point for skew, in the current coordinates
+* `commands` *(optional)* `block!` Drawn with it, and only them (as in Red): in an isolated state, like in `push`; also from a word (not a command name) or a get-word
+
+### `transform`
+
+Apply affine transformation relative to optional center
+
+(moves the center to the origin, scales, rotates, and moves it back plus the offset)
+
+```rebol
+transform [center] rotate scale-x scale-y translate [commands]
+```
+
+* `center` *(optional)* `pair!` Rotation/scale pivot point, in the current coordinates
+* `rotate` `number!` Angle in degrees
+* `scale-x` `number!` X scale factor
+* `scale-y` `number!` Y scale factor
+* `translate` `pair!` Translation offset
+* `commands` *(optional)* `block!` Drawn with it, and only them (as in Red): in an isolated state, like in `push`; also from a word (not a command name) or a get-word
+
+### `matrix`
+
+Set full 2D affine transformation matrix
+
+```rebol
+matrix matrix
+```
+
+* `matrix`
+  * `vector!` At least 6 float64 values: [sx shy shx sy tx ty] (uses first 6)
+  * `block!` 6 numbers: [sx shy shx sy tx ty]
+
+### `invert-matrix`
+
+Invert current transformation matrix (invalid when it cannot be inverted)
+
+```rebol
+invert-matrix
+```
+
 ### `reset-matrix`
 
 Reset transformation matrix to identity

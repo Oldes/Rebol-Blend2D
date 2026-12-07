@@ -110,6 +110,10 @@ words: [
 		composite ; composite-mode?
 
 		reset-matrix
+		invert-matrix
+		matrix
+		skew
+		transform
 		rotate
 		scale
 		translate

@@ -1003,6 +1003,104 @@ group "draw: push"
 ]
 
 ;;=============================================================================
+group "draw: skew, transform, matrix and invert-matrix"
+;;=============================================================================
+
+;; `transform center angle scale-x scale-y offset` moves the center to the
+;; origin, scales, rotates, and moves it back plus the offset - all in the
+;; current coordinates, like the single commands.
+--test-- "transform without an earlier matrix" [
+	d: draw 16x16 [clear-all transform 0x0 0 1 1 4x4 pen off fill 255.0.0 box 0x0 4x4]
+	all [(px d 6 6) == 255.0.0  0 == pa d 2 2]
+]
+--test-- "transform scales in the current coordinates" [
+	;; the box 0x0..2x2 scaled by 2 is 0x0..4x4, which the translate moves to 8x8..12x12
+	d: draw 16x16 [clear-all translate 8x8 transform 0x0 0 2 2 0x0 pen off fill 255.0.0 box 0x0 2x2]
+	all [(px d 10 10) == 255.0.0  0 == pa d 2 2  0 == pa d 14 14]
+]
+--test-- "transform is the same as its single steps" [
+	a: draw 32x32 [
+		translate 2x3
+		transform 4x4 90 2 1 3x2
+		pen off fill 255.0.0 box 0x0 4x2
+	]
+	b: draw 32x32 [
+		translate 2x3
+		translate 7x6 rotate 90 scale 2x1 translate -4x-4  ;; offset + center, ..., -center
+		pen off fill 255.0.0 box 0x0 4x2
+	]
+	a == b
+]
+--test-- "transform's center is optional" [
+	a: draw 16x16 [translate 8x8 transform 90 2 1 0x0 pen off fill 255.0.0 box 0x0 2x2]
+	b: draw 16x16 [translate 8x8 transform 0x0 90 2 1 0x0 pen off fill 255.0.0 box 0x0 2x2]
+	a == b
+]
+--test-- "transform with a block" [
+	(draw 16x16 [clear-all transform 30 1 1 4x4 [pen off fill 255.0.0 box 0x0 2x2] box 8x8 10x10])
+	== draw 16x16 [clear-all push [transform 30 1 1 4x4 pen off fill 255.0.0 box 0x0 2x2] box 8x8 10x10]
+]
+
+;; NOTE: the translations below have a y part - an x shear and a translation
+;; along x alone commute, so they could not show the difference.
+--test-- "skew around the origin is skew without a pivot" [
+	a: draw 32x16 [translate 8x4 skew 30x0 pen off fill 255.0.0 box 0x0 4x8]
+	b: draw 32x16 [translate 8x4 skew 30x0 0x0 pen off fill 255.0.0 box 0x0 4x8]
+	a == b
+]
+--test-- "skew around a pivot after a translate" [
+	;; (x, y) -> (x + y - 8, y), then moved by 8x4: at the local y = 6 (the
+	;; screen y = 10) the box spans the screen x = 6..10
+	d: draw 32x16 [clear-all translate 8x4 skew 45x0 0x8 pen off fill 255.0.0 box 0x0 4x8]
+	all [(px d 7 10) == 255.0.0  0 == pa d 12 10]
+]
+--test-- "skew with a number is the x angle" [
+	a: draw 32x16 [pen off fill 255.0.0 skew 45 box 0x0 4x16]
+	b: draw 32x16 [pen off fill 255.0.0 skew 45x0 box 0x0 4x16]
+	a == b
+]
+--test-- "skew x is in degrees" [
+	;; (x, y) -> (x + y, y): at y = 12 the box spans x = 12..16
+	d: draw 32x16 [clear-all pen off fill 255.0.0 skew 45x0 box 0x0 4x16]
+	all [(px d 13 12) == 255.0.0  0 == pa d 2 12  0 == pa d 18 12]
+]
+--test-- "skew y is in degrees" [
+	;; (x, y) -> (x, y + x): at x = 12 the box spans y = 12..16
+	d: draw 16x32 [clear-all pen off fill 255.0.0 skew 0x45 box 0x0 16x4]
+	all [(px d 12 13) == 255.0.0  0 == pa d 12 2  0 == pa d 12 18]
+]
+--test-- "skew with a block" [
+	(draw 16x16 [clear-all skew 20 [pen off fill 255.0.0 box 0x0 8x8] box 10x10 12x12])
+	== draw 16x16 [clear-all push [skew 20 pen off fill 255.0.0 box 0x0 8x8] box 10x10 12x12]
+]
+
+--test-- "matrix from a block" [
+	(draw 16x16 [clear-all matrix [1 0 0 1 4 4] pen off fill 255.0.0 box 0x0 4x4])
+	== draw 16x16 [clear-all translate 4x4 pen off fill 255.0.0 box 0x0 4x4]
+]
+--test-- "matrix from a vector" [
+	(draw 16x16 [clear-all matrix #(f64! [2 0 0 2 0 0]) pen off fill 255.0.0 box 0x0 4x4])
+	== draw 16x16 [clear-all scale 2 pen off fill 255.0.0 box 0x0 4x4]
+]
+--test-- "matrix replaces the matrix" [
+	(draw 16x16 [clear-all scale 3 matrix [1 0 0 1 4 4] pen off fill 255.0.0 box 0x0 4x4])
+	== draw 16x16 [clear-all translate 4x4 pen off fill 255.0.0 box 0x0 4x4]
+]
+--test-- "a matrix of fewer than 6 values is skipped" [
+	(draw 16x16 [clear-all matrix [1 0 0 1 4] pen off fill 255.0.0 box 0x0 4x4])
+	== draw 16x16 [clear-all pen off fill 255.0.0 box 0x0 4x4]
+]
+--test-- "invert-matrix" [
+	;; the inverse of a translation by 4x4 is one by -4x-4
+	(draw 16x16 [clear-all translate 4x4 invert-matrix pen off fill 255.0.0 box 4x4 12x12])
+	== draw 16x16 [clear-all pen off fill 255.0.0 box 0x0 8x8]
+]
+--test-- "invert-matrix of a matrix which cannot be inverted is skipped" [
+	(draw 16x16 [clear-all scale 0 invert-matrix reset-matrix pen off fill 255.0.0 box 0x0 4x4])
+	== draw 16x16 [clear-all pen off fill 255.0.0 box 0x0 4x4]
+]
+
+;;=============================================================================
 group "draw: scoped transformations and clip"
 ;;=============================================================================
 ;; As in Red, a transformation or a clip may be followed by a block: only the

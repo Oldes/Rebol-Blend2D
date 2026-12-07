@@ -1124,6 +1124,90 @@ COMMAND cmd_blend2d_draw(RXIFRM *frm, void *reb_ctx) {
 			break;
 
 
+		case W_BLEND2D_CMD_SKEW: {
+			// the angles in degrees; a number is the x angle only
+			REBOOL pivot;
+			RESOLVE_NUMBER_OR_PAIR_ARG(0, 0);
+			if (type != RXT_PAIR) doubles[1] = 0;
+			TO_RADIANS(doubles[0]);
+			TO_RADIANS(doubles[1]);
+			RESOLVE_PAIR_ARG_OPTIONAL(1, 2); // pivot, in the current coordinates
+			pivot = (type == RXT_PAIR);
+			SCOPE_OPEN
+			if (pivot) {
+				// the pivot to the origin, skew, and back (each step is in the
+				// current coordinates, so they are applied in reverse order)
+				bl_context_apply_transform_op(&ctx, BL_TRANSFORM_OP_TRANSLATE, doubles + 2);
+				bl_context_apply_transform_op(&ctx, BL_TRANSFORM_OP_SKEW, doubles);
+				doubles[2] = -doubles[2];
+				doubles[3] = -doubles[3];
+				bl_context_apply_transform_op(&ctx, BL_TRANSFORM_OP_TRANSLATE, doubles + 2);
+			}
+			else {
+				bl_context_apply_transform_op(&ctx, BL_TRANSFORM_OP_SKEW, doubles);
+			}
+			SCOPE_ENTER
+			break;
+		}
+
+
+		case W_BLEND2D_CMD_TRANSFORM: {
+			// [center] angle scale-x scale-y offset: moves the center to the
+			// origin, scales, rotates, and moves it back plus the offset
+			REBDEC c[2] = { 0, 0 }, v[2];
+			RESOLVE_ARG(0)
+			if (type == RXT_PAIR) {
+				c[0] = arg[0].pair.x;
+				c[1] = arg[0].pair.y;
+			}
+			else index--;
+			RESOLVE_NUMBER_ARG(1, 0) // angle in degrees
+			TO_RADIANS(doubles[0]);
+			RESOLVE_NUMBER_ARG(2, 1) // scale-x
+			RESOLVE_NUMBER_ARG(3, 2) // scale-y
+			RESOLVE_PAIR_ARG(4, 3)   // offset (doubles 3 and 4)
+			SCOPE_OPEN
+			v[0] = doubles[3] + c[0];
+			v[1] = doubles[4] + c[1];
+			bl_context_apply_transform_op(&ctx, BL_TRANSFORM_OP_TRANSLATE, v);
+			bl_context_apply_transform_op(&ctx, BL_TRANSFORM_OP_ROTATE, doubles);
+			bl_context_apply_transform_op(&ctx, BL_TRANSFORM_OP_SCALE, doubles + 1);
+			v[0] = -c[0];
+			v[1] = -c[1];
+			bl_context_apply_transform_op(&ctx, BL_TRANSFORM_OP_TRANSLATE, v);
+			SCOPE_ENTER
+			break;
+		}
+
+
+		case W_BLEND2D_CMD_MATRIX: {
+			// [sx shy shx sy tx ty] - Blend2D's BLMatrix2D order
+			REBDEC m[6], *data;
+			RESOLVE_ARG(0)
+			if (type == RXT_VECTOR) {
+				if (b2d_vector_f64(&arg[0], &data) < 6) goto error;
+				memcpy(m, data, sizeof(m));
+			}
+			else if (type == RXT_BLOCK) {
+				for (i = 0; i < 6; i++) {
+					if (!number_at((REBSER*)arg[0].series, arg[0].index + i, m + i)) goto error;
+				}
+			}
+			else goto error;
+			bl_context_apply_transform_op(&ctx, BL_TRANSFORM_OP_ASSIGN, m);
+			break;
+		}
+
+
+		case W_BLEND2D_CMD_INVERT_MATRIX: {
+			BLMatrix2D m;
+			bl_context_get_user_transform(&ctx, &m);
+			if (BL_SUCCESS != bl_matrix2d_invert(&m, &m)) goto error; // not invertible
+			bl_context_apply_transform_op(&ctx, BL_TRANSFORM_OP_ASSIGN, &m);
+			break;
+		}
+
+
 		case W_BLEND2D_CMD_ALPHA:
 			RESOLVE_NUMBER_ARG(0, 0);
 			bl_context_set_global_alpha(&ctx, doubles[0]);
