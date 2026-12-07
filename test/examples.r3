@@ -16,13 +16,12 @@ if CI?: any [
 	]
 ]
 
-system/modules/blend2d: none ;; make sure that we use the local one 
+try [system/modules/blend2d: none] ;; make sure that we use the local one
 b2d: import 'blend2d
 
 print b2d/info
 
 b2d/set-threads 2 ;; use asynchronous rendering
-;about
 
 ;recycle/torture
 
@@ -35,6 +34,8 @@ unless tuple? :gray [
 	black:  0.0.0
 	purple: 128.0.128
 	olive:  128.128.0
+	green:  0.255.0
+	gold:   255.205.40
 ]
 
 ;- assets start
@@ -42,9 +43,12 @@ texture: b2d/image %assets/texture.jpeg
 plan:  premultiply load %assets/Plan31.png
 fish:  premultiply load %assets/fish.png
 gnome: premultiply load %assets/gnome.png
+noto:  b2d/font %assets/NotoSans-Regular.ttf  ;; a font handle (the file is read once)
+noto-data: read %assets/NotoSans-Regular.ttf   ;; font data
+motif: b2d/draw 40x40 [pen off fill linear 255.210.80 230.70.60 0x0 40x0 fill-all fill 40.50.130 triangle 6x6 34x20 6x34 fill 255.255.255 circle 31x8 4]
 text: "The quick brown fox jumps over the lazy dog. 123456780"
 
-grid10x10: draw 20x20 [pen off fill 215.215.215 box 0x0 10x10 box 10x10 20x20]
+grid10x10: b2d/draw 20x20 [pen off fill 215.215.215 box 0x0 10x10 box 10x10 20x20]
 center:  240x240
 points:  #(f64! [100 100  100 380  380 380  380 100])
 points2: skip points 2
@@ -61,14 +65,16 @@ points-in-block: [
 	180x15.125 182x12.251 184x9.68 186x7.411 188x5.445 190x3.781 192x2.42 194x1.361 196x0.605 198x0.151
 	200x0
 ]
-;; knots of the `spline` examples - the chords, the curve and the dots are
-;; all drawn from these very same numbers
-spline-knots: [40x400 140x180 240x300 340x100 440x240]
+triangles: [50x50 240x240 50x430 430x50 240x240 430x430]
+spline-knots: [40x400 140x180 240x300 340x100 440x240] ;; the `spline` examples
+rotate-45-around-center: #(f64! [0.707107 0.707107 -0.707107 0.707107 240.000000 -99.411255])
 ;- assets end
 
 examples: [
-	
+	;-- The same examples as in the AGG extension ------------------------------
+
 	%text-01 [
+		pen off fill black
 		font %assets/NotoSans-Regular.ttf
 		text 1x12  12 :text
 		text 1x40  18 :text
@@ -97,18 +103,13 @@ examples: [
 	]
 
 	%fill-conic [
+		pen off
 		fill conic 255.255.255 0 95.175.223 0.5 255.255.255 1 240x240
 		fill-all
 		fill conic 255.255.255 0 95.175.223 0.5 255.255.255 1 240x240 3.14 ;; rotated
 		circle 240x240 200
 		fill conic 255.255.255 0 95.175.223 0.5 255.255.255 1 240x240 0 12 ;; repeated
 		circle 240x240 100
-	]
-
-	%clear [
-		fill :texture
-		fill-all
-		clear 100x100 380x380
 	]
 
 	%clip [
@@ -125,22 +126,22 @@ examples: [
 
 	%line-join [
 		line-width 20 pen gray
-		line-join miter       line 140x20   40x80  140x80
-		line-join round       line 300x20  200x80  300x80
-		line-join bevel       line 460x20  360x80  460x80
+		line-join miter        line 140x20   40x80  140x80
+		line-join round        line 300x20  200x80  300x80
+		line-join bevel        line 460x20  360x80  460x80
 
-		line-join miter       line 140x120  40x180 140x180
-		line-join miter       line 300x140 200x180 300x180
-		line-join miter       line 460x150 360x180 460x180
+		line-join miter        line 140x120  40x180 140x180
+		line-join miter        line 300x140 200x180 300x180
+		line-join miter        line 460x150 360x180 460x180
 
-		line-join miter round line 140x220  40x280 140x280
-		line-join miter round line 300x240 200x280 300x280
-		line-join miter round line 460x250 360x280 460x280
+		line-join miter round  line 140x220  40x280 140x280
+		line-join miter round  line 300x240 200x280 300x280
+		line-join miter round  line 460x250 360x280 460x280
 
-		line-join miter bevel line 140x320  40x380 140x380
-		line-join miter bevel line 300x340 200x380 300x380
-		line-join miter bevel line 460x350 360x380 460x380
-		
+		line-join miter bevel  line 140x320  40x380 140x380
+		line-join miter bevel  line 300x340 200x380 300x380
+		line-join miter bevel  line 460x350 360x380 460x380
+
 		line-join miter
 		line-width 1 pen black
 		line 140x20   40x80 140x80
@@ -157,7 +158,7 @@ examples: [
 
 		line 140x320  40x380 140x380
 		line 300x340 200x380 300x380
-		line 460x350 360x380 460x380 
+		line 460x350 360x380 460x380
 	]
 
 	%line-cap [
@@ -196,17 +197,15 @@ examples: [
 		line-width 25 line 10x480 470x480
 	]
 
-
 	%polygon [
 		pen 200.60.60 line-width 4
 		fill 200.200.200.100
-		polygon 10x10 470x10 470x470 10x470 
+		polygon 10x10 470x10 470x470 10x470
 		fill off
 		polygon 10x10 240x100 470x10 380x240 470x470 240x380 10x470 100x240
-		fill 255.0.0 
+		fill 255.0.0
 		polygon 10x10 240x200 470x10 280x240 470x470 240x280 10x470 200x240
 	]
-
 
 	%polygon-translate-join [
 		pen red fill-pen orange
@@ -227,7 +226,7 @@ examples: [
 		scale 1.5
 		polygon 50x5 62x40 95x40 68x60 80x95 50x74 20x95 32x60 5x40 38x40
 
-		reset-matrix        
+		reset-matrix
 		translate 100x100
 		polygon 50x5 62x40 95x40 68x60 80x95 50x74 20x95 32x60 5x40 38x40
 
@@ -249,8 +248,13 @@ examples: [
 	%image-alpha [
 		alpha 30%
 		image :texture 0x0
-		alpha 100%
+		alpha 60%
 		image :texture 40x40 400x400
+		alpha 100%
+		image :texture 80x80 320x320
+		blend 'clear
+		fill black
+		circle 240x240 200
 	]
 
 	%image-scale-rotate [
@@ -365,20 +369,20 @@ examples: [
 
 	%box-rotate [
 		fill 200.0.0.100 pen 0.0.0.100 line-width 10
-		rect 20x20 440x440
+		box 20x20 460x460
 		rotate 45 240x240
-		rect 20x20 440x440
+		box 20x20 460x460
 		reset-matrix
-		rect 100x100 280x280
+		box 100x100 380x380
 	]
 
 	%ellipse [
 		line-width 4
-		pen 200.60.60 
+		pen 200.60.60
 		ellipse 10x10  460x460
 		ellipse 10x100 460x280
 		ellipse 10x200 460x80
-		pen 60.60.200 
+		pen 60.60.200
 		ellipse 100x10 280x460
 		ellipse 200x10 80x460
 	]
@@ -388,20 +392,25 @@ examples: [
 		pen  red
 		fill orange
 		point-size 30
-		point :center ; single point
+		point 240x240
+
+		line-width 2
+		fill 100.0.0.128
+		point-size 40
+		point [100x100  100x380  380x380  380x100]
 
 		line-width 0
 		fill blue
 		point-size 20
-		point :points ; multiple points from vector value
+		point :points ;; multiple points from vector value
 
 		point-size 10
 		fill purple
-		point 240x350 ; 
-		
+		point 240x350 
+
 		point-size 4
 		fill black
-		point 230x360 240x360 250x360 240x370 ; multiple points
+		point 230x360 240x360 250x360 240x370 ;; multiple points
 	]
 
 	%graph [
@@ -418,59 +427,43 @@ examples: [
 		point :points-in-block
 	]
 
-
 	%triangle [
 		line-width 4
-		; single triangle
+		;; single triangle
 		pen  red
 		fill orange
 		triangle 100x100 100x380 380x380
-		; two triangles using raw pairs
+		;; two triangles using raw pairs
 		pen  off
 		fill olive
 		triangle 370x100 110x100 240x230  380x110 380x370 250x240
 
-		; triangle from a vector value
+		;; triangle from a vector value
 		fill 200.100.100.100
 		triangle :points2
+
+		;; triangles from a block
+		fill 100.200.100.100
+		triangle :triangles
 	]
 
 	%arc [
-		line-width 4
-		pen 200.60.60 
-		arc 240x240 100x100 0 240 pie
+		pen 200.60.60
+		fill 100.200.100.100
+		line-width 8 
+		arc 240x240 200x200 0 240 'chord
 		line-width 6
 		arc 240x240 150x150 0 240
-		line-width 8 
-		arc 240x240 200x200 0 240 chord
+		line-width 4
+		fill 100.100.200.100
+		arc 240x240 100x100 0 240 'pie
 	]
 
 	%cubic [
 		pen 200.60.60 line-width 4
-		cubic 10x470 100x10 380x470 470x10 
+		cubic 10x470 100x10 380x470 470x10
 		pen 60.60.200 line-width 4.0
 		cubic 470x10 10x100 470x380 10x470
-	]
-
-	%spline [
-		;; unlike `cubic`, whose points steer the curve from outside, a
-		;; spline is interpolating - it passes through every knot
-		pen 0.0.0.100 line-width 1
-		line :spline-knots  ;; the chords between the knots
-		pen 200.60.60 line-width 6 line-cap 2
-		spline :spline-knots  ;; the curve through them
-		pen off fill 0.0.200.200
-		point-size 16
-		point :spline-knots  ;; and the knots themselves
-	]
-
-	%spline-closed [
-		;; the same four knots as a polygon and as a closed spline
-		line-width 4
-		pen 200.60.60 fill 200.200.200.100
-		polygon 240x60 400x240 240x420 80x240
-		pen 60.60.200 fill off
-		spline 240x60 400x240 240x420 80x240 closed
 	]
 
 	%shape-1 [
@@ -488,7 +481,7 @@ examples: [
 		fill 10.10.10.100
 		pen 200.60.60 line-width 10
 		shape :my-shape
-		; and again with different stroke color and width 
+		; and again with different stroke color and width
 		pen 60.60.200 line-width 5
 		; translated a little bit down
 		translate 0x50
@@ -497,7 +490,7 @@ examples: [
 
 	%shape-arc [
 		line-width 10
-		line-join  miter round
+		line-join  miter-round
 		line-cap   2
 		pen orange shape [move 100x200 arc 380x200 220 100 0]
 		pen green  shape [move 100x200 arc 380x200 220 100 0 large]
@@ -519,7 +512,7 @@ examples: [
 			move 0x0
 		]
 	]
-	
+
 	%shape-curve [
 		; A cubic Bézier curve is defined by a start point, an end point, and two control points.
 		line-width 2 pen black
@@ -528,10 +521,10 @@ examples: [
 			move 0x480 curve 0x0   480x0   480x480
 		]
 		; and a shape with multiple curves using just one keyword
-		
+
 		line-width 10
 		line-cap   2
-		line-join  miter round
+		line-join  miter-round
 		pen red
 		shape [
 			move  100x50
@@ -550,7 +543,7 @@ examples: [
 
 	%shape-curv [
 		line-width 10
-		line-join  miter round
+		line-join  miter-round
 		line-cap   2
 		pen red
 		shape [
@@ -568,7 +561,7 @@ examples: [
 
 	%shape-qcurve [
 		line-width 10
-		line-join  miter round
+		line-join  miter-round
 		line-cap   2
 		pen red
 		shape [
@@ -588,7 +581,7 @@ examples: [
 
 	%shape-qcurv [
 		line-width 10
-		line-join  miter round
+		line-join  miter-round
 		line-cap   2
 		pen red
 		shape [
@@ -600,7 +593,7 @@ examples: [
 		shape [
 			move 0x240
 			qcurve 60x-80 120x240
-			qcurv 240x240 360x240 480x240 
+			qcurv 240x240 360x240 480x240
 		]
 		; Control points:
 		pen off fill 0.0.200.200
@@ -609,7 +602,7 @@ examples: [
 
 	%shape-hline-vline [
 		line-width 10
-		line-join  miter round
+		line-join  miter-round
 		line-cap   2
 		pen red
 		shape [
@@ -623,6 +616,364 @@ examples: [
 			move 280x150 vline 280
 			move 180x200 vline 180
 		]
+	]
+
+		%triangle-block [
+		;; triangles from a block of pairs
+		pen off
+		fill 100.200.100.100
+		triangle :triangles
+	]
+
+	%shape-qcurv-relative [
+		fill off
+		line-width 10
+		pen red
+		shape [
+			move        0x240
+			qcurve-by 120x210 240x0
+			qcurv-by  240x0
+		]
+		pen blue line-width 5
+		shape [
+			move    0x240
+			qcurve-by 30x-80 60x0
+			qcurv-by 60x0 60x0 60x0
+			qcurve-by 15x-200 30x0
+			qcurv-by 30x0 30x0 30x0 30x0 30x0 30x0 30x0
+		]
+		; Control points:
+		pen off fill 0.0.200.200
+		point-size 16 point 0x240 240x240 480x240
+	]
+
+	%quad [
+		;; quadratic Bézier splines: control end, control end...
+		line-width 8 line-join 'round line-cap 'round
+		pen red    quad 40x200 120x40 200x200 280x360 360x200
+		;; the same shape, each segment relative to its start
+		pen blue   quad-by 40x300 80x-160 160x0 80x160 160x0
+		;; control points
+		pen 0.0.0.100 line-width 2
+		line 40x200 120x40 200x200 280x360 360x200
+		pen off fill 0.0.200.200
+		point-size 14 point 40x200 120x40 200x200 280x360 360x200
+	]
+
+	%cubic-by [
+		;; cubic Bézier spline, each segment relative to its start
+		line-width 8 line-join 'round line-cap 'round
+		pen red cubic-by 40x240 40x-200 160x-200 200x0  40x200 160x200 200x0
+		pen 0.0.0.100 line-width 2
+		line 40x240 80x40 200x40 240x240
+		line 240x240 280x440 400x440 440x240
+		pen off fill 0.0.200.200
+		point-size 14 point 40x240 80x40 200x40 240x240 280x440 400x440 440x240
+	]
+
+	%shape-pentagram [
+		translate 240x240
+		pen green fill off line-width 6
+		shape :pentagram
+		scale 120%
+		pen red
+		shape :pentagram
+	]
+
+	%push [
+		fill 200.0.0.128
+		point-size 480
+		point 240x0
+		line-width 5
+		box 10x10 470x470
+		push [
+			line-width 2
+			box 200x200 280x280 10
+			fill green line-width 10
+			skew 30x0 240x240
+			rotate 45 240x240
+			box 200x200 280x280 10
+		]
+		box 100x100 200x200 20
+	]
+
+	%rotate [
+		translate 100x100
+		fill blue  box 30x30 130x130
+		rotate 25 [fill gray box 30x30 130x130]          ;; only the block is rotated
+		fill blue  box 150x30 250x130
+		rotate 25 200x80 [fill gray box 150x30 250x130]  ;; around the box's center
+	]
+
+	%block-variables [
+		;; blocks of commands kept in variables (see the code above), and the
+		;; transformations and clip which apply only to the block after them
+		fill 250.245.235 fill-all
+		translate 240x200 flower                ;; only the flower is moved
+		translate 90x400 [scale 0.4 flower]
+		translate 390x400 [scale 0.4 rotate 15 flower]
+		clip 190x320 240x480 [translate 240x400 [scale 0.4 flower]]   ;; its left half
+	]
+
+	%skew [
+		fill 200.0.0.100
+		box 140x140 340x340
+		skew 20 240x240     ;; x only
+		fill 0.0.200.100
+		box 140x140 340x340
+		reset-matrix
+		skew 0x20 240x240   ;; y only
+		fill 0.200.0.100
+		box 140x140 340x340
+	]
+
+	%transform [
+		line-width 3
+		pen red
+		fill off
+		transform 30 1 1 240x240
+		box -100x-100 100x100
+		push [
+			reset-matrix
+			pen green
+			box 140x140 340x340
+			transform 240x240 60 1 1 0x0
+			pen blue
+			box 140x140 340x340
+		]
+		box -50x-50 50x50
+		rotate -30 240x240
+		fill gold
+		box -20x-20 20x20
+	]
+
+	%matrix [
+		line-width 3
+		pen red
+		push [
+			matrix :rotate-45-around-center
+			fill 100.200.200.50
+			box 40x40 440x440
+		]
+		fill off
+		matrix [0.866025 0.5 -0.5 0.866025 240 240]
+		box -100x-100 100x100
+		push [
+			reset-matrix
+			pen green
+			box 140x140 340x340
+			matrix [0.5 0.866025 -0.866025 0.5 327.846097 -87.846097]
+			pen blue
+			box 140x140 340x340
+		]
+		box -50x-50 50x50
+		rotate -30 240x240
+		fill gold
+		box -20x-20 20x20
+	]
+
+	%invert-matrix [
+		line-width 5 fill none     ;; thick outline only (no fill) for clear edges
+		pen red                    ;; the original box
+		rect 190x190 100x100       ;; top-left 190x190, size 100x100
+		translate 100x100          ;; moves the following drawing right and down
+		pen orange
+		rect 190x190 100x100       ;; drawn at 290x290
+		invert-matrix              ;; replaces the matrix with its inverse (a -100x-100 translation)
+		pen blue
+		rect 190x190 100x100       ;; drawn at 90x90
+	]
+
+	%rectangle [
+		fill 100.200.200.100
+		rect 100x100 200x200       ;; top-left and size
+		rect 100x100 300x300
+		fill 200.200.100.100 pen red
+		box  100x100 200x200       ;; top-left and bottom-right
+	]
+
+	%blend-clear [
+		scale 50%          ;; the scale does not change fill-all
+		fill :texture      ;; an image as the fill
+		fill-all           ;; fills the whole target
+		reset-matrix
+		fill gray
+		blend 'clear       ;; a transparent hole...
+		circle 240x240 200 ;; ...in the shape of a circle
+	]
+
+	%image [
+		image :gnome 0x0
+		image :gnome 250x0 50%
+		image :gnome 250x125 50x50
+	]
+
+	%image-fill [
+		alpha 30%
+		image :texture 0x0
+		alpha 100%
+		fill :texture
+		pen red line-width 4
+		scale 50%
+		circle 240x240 200
+	]
+
+	%fill-image-extend [
+		;; the motif starts at the origin, so it is moved into the middle of each box
+		pen 0.0.0 line-width 1
+		font :noto
+		reset-matrix translate 50x35   fill :motif 'pad           box -40x-30 100x92  fill 0.0.0 text -40x112 15 "pad"
+		reset-matrix translate 210x35  fill :motif 'tile          box -40x-30 100x92  fill 0.0.0 text -40x112 15 "tile"
+		reset-matrix translate 370x35  fill :motif 'flip          box -40x-30 100x92  fill 0.0.0 text -40x112 15 "flip"
+		reset-matrix translate 50x190  fill :motif 'tile-x        box -40x-30 100x92  fill 0.0.0 text -40x112 15 "tile-x"
+		reset-matrix translate 210x190 fill :motif 'tile-y        box -40x-30 100x92  fill 0.0.0 text -40x112 15 "tile-y"
+		reset-matrix translate 370x190 fill :motif 'tile-x-flip-y box -40x-30 100x92  fill 0.0.0 text -40x112 15 "tile-x-flip-y"
+		reset-matrix translate 50x345  fill :motif 'flip-x        box -40x-30 100x92  fill 0.0.0 text -40x112 15 "flip-x"
+		reset-matrix translate 210x345 fill :motif 'flip-y        box -40x-30 100x92  fill 0.0.0 text -40x112 15 "flip-y"
+		reset-matrix translate 370x345 fill :motif 'flip-x-tile-y box -40x-30 100x92  fill 0.0.0 text -40x112 15 "flip-x-tile-y"
+	]
+
+	%clear [
+		;; transparent rectangles cut out of the drawing
+		fill :motif fill-all
+		clear 40x40 200x200
+		rotate 30 340x140
+		clear 280x80 400x200
+		reset-matrix
+		clip 40x280 440x440
+		clear 0x320 480x400
+	]
+
+	%blend-modes [
+		;; a gray ramp blended onto colors
+		pen off
+		fill linear 255.40.40 255.220.40 40.200.90 40.120.255 0x0 480x0
+		fill-all
+		font :noto
+		translate 0x5
+		fill linear 0.0.0 255.255.255 0x0 0x120
+		blend 'plus         circle 80x60 55
+		blend 'minus        circle 240x60 55
+		blend 'modulate     circle 400x60 55
+		translate 0x160
+		fill linear 0.0.0 255.255.255 0x0 0x120
+		blend 'linear-burn  circle 80x60 55
+		blend 'linear-light circle 240x60 55
+		blend 'pin-light    circle 400x60 55
+		translate 0x160
+		fill linear 0.0.0 255.255.255 0x0 0x120
+		blend 'multiply     circle 80x60 55
+		blend 'screen       circle 240x60 55
+		blend 'overlay      circle 400x60 55
+		blend none
+		reset-matrix
+		fill 0.0.0
+		text 54x148 16 "plus"         text 214x148 16 "minus"        text 362x148 16 "modulate"
+		text 36x308 16 "linear-burn"  text 194x308 16 "linear-light" text 362x308 16 "pin-light"
+		text 46x468 16 "multiply"     text 214x468 16 "screen"       text 370x468 16 "overlay"
+	]
+
+	%text-vectorial [
+		;; text drawn like a shape: gradient fill, and a stroke
+		fill :grid10x10 fill-all
+		font :noto
+		line-join 'round
+		fill linear 255.230.90 0 255.110.40 0.6 190.20.90 1 0x90 0x220
+		pen 60.10.50 line-width 8
+		text vectorial 40x220 170 "B2D"
+		fill off
+		pen 30.90.200 line-width 3
+		text vectorial 40x420 170 "Text"
+	]
+
+	%text-rotated [
+		;; the font handle - the file is not read again
+		fill 20.24.40 fill-all
+		font :noto
+		translate 240x240
+		          fill 255.90.90     text 40x10 30 "Rebol/B2D"
+		rotate 30 fill 255.160.70    text 40x10 30 "Rebol/B2D"
+		rotate 30 fill 255.230.90    text 40x10 30 "Rebol/B2D"
+		rotate 30 fill 170.230.90    text 40x10 30 "Rebol/B2D"
+		rotate 30 fill 90.220.140    text 40x10 30 "Rebol/B2D"
+		rotate 30 fill 80.210.220    text 40x10 30 "Rebol/B2D"
+		rotate 30 fill 90.160.255    text 40x10 30 "Rebol/B2D"
+		rotate 30 fill 130.110.255   text 40x10 30 "Rebol/B2D"
+		rotate 30 fill 190.100.240   text 40x10 30 "Rebol/B2D"
+		rotate 30 fill 240.100.200   text 40x10 30 "Rebol/B2D"
+		rotate 30 fill 255.100.140   text 40x10 30 "Rebol/B2D"
+		rotate 30 fill 255.255.255   text 40x10 30 "Rebol/B2D"
+	]
+
+	%text-shadow [
+		;; the font directly from its data
+		fill radial 255.255.255 0 200.215.235 1 240x240 340
+		fill-all
+		font :noto-data
+		fill 0.0.40.60    text 36x276 110 "Shadow"
+		fill linear 90.170.255 0 20.60.160 1 0x170 0x270
+		text 30x270 110 "Shadow"
+		fill 0.0.40.60    text 66x416 60 "from binary!"
+		fill 20.60.160    text 62x412 60 "from binary!"
+	]
+
+	%fill-spread [
+		;; what is beyond the gradient's ends
+		pen 0.0.0 line-width 2
+		fill linear 'pad     255.255.255 47.95.223 180x0 300x0  box 20x20  460x100
+		fill linear 'repeat  255.255.255 47.95.223 180x0 300x0  box 20x120 460x200
+		fill linear 'reflect 255.255.255 47.95.223 180x0 300x0  box 20x220 460x300
+		fill radial 'reflect 255.230.90 190.20.90 240x390 30
+		box 20x320 460x460
+	]
+
+	%pen-gradient [
+		;; gradients work for the pen too
+		fill :grid10x10 fill-all
+		line-width 36 line-cap 'round
+		pen linear 255.60.60 255.200.40 60.200.110 40.120.255 160.60.240 50x0 430x0
+		shape [move 50x200 curve 150x-60 330x340 430x80]
+		line-width 24
+		pen radial 255.255.255 30.60.160 130x350 90x310 90
+		circle 130x350 80
+		pen conic 255.60.60 255.200.40 60.200.110 40.120.255 160.60.240 255.60.60 350x350
+		circle 350x350 80
+	]
+
+	%blend-reset [
+		fill 255.255.255 fill-all
+		pen off
+		blend 'multiply
+		fill 255.90.90   circle 190x190 130
+		fill 90.200.255  circle 290x190 130
+		fill 255.230.80  circle 240x290 130
+		blend none       ;; back to the default (source-over)
+		fill off pen 40.40.40 line-width 4
+		circle 190x190 130
+		circle 290x190 130
+		circle 240x290 130
+	]
+	;-- Blend2D only -------------------------------------------------------------
+
+	%spline [
+		;; unlike `cubic`, whose points steer the curve from outside, a
+		;; spline is interpolating - it passes through every knot
+		pen 0.0.0.100 line-width 1
+		line :spline-knots  ;; the chords between the knots
+		pen 200.60.60 line-width 6 line-cap 2
+		spline :spline-knots  ;; the curve through them
+		pen off fill 0.0.200.200
+		point-size 16
+		point :spline-knots  ;; and the knots themselves
+	]
+
+	%spline-closed [
+		;; the same four knots as a polygon and as a closed spline
+		line-width 4
+		pen 200.60.60 fill 200.200.200.100
+		polygon 240x60 400x240 240x420 80x240
+		pen 60.60.200 fill off
+		spline 240x60 400x240 240x420 80x240 closed
 	]
 
 	%img-pattern-pad [
@@ -673,11 +1024,34 @@ examples: [
 ] ;examples
 
 precode: [
+	%block-variables [
+		; blocks of commands, reused
+		petal: [ellipse -18x-110 36x96]
+		flower: [
+			pen 120.40.80 line-width 3
+			fill 255.130.170
+			rotate   0 petal  rotate  30 petal  rotate  60 petal  rotate  90 petal
+			rotate 120 petal  rotate 150 petal  rotate 180 petal  rotate 210 petal
+			rotate 240 petal  rotate 270 petal  rotate 300 petal  rotate 330 petal
+			fill 255.210.80 circle 0x0 34   ;; (the matrix is not rotated here)
+		]
+	]
 	%shape-2 [
 		; preprocessed shape path
 		my-shape: b2d/path [
 			move 100x300 arc  380x300 100 150 0 sweep close
 			move 100x330 line 380x330
+		]
+	]
+	%shape-pentagram [
+		; preprocessed shape path
+		pentagram: [
+			move 0x-150        ;; top point
+			line-by 88x271     ;; to bottom-right
+			line-by -231x-167  ;; to left
+			line-by 286x0      ;; to right
+			line-by -231x167   ;; to bottom-left
+			line-by 88x-271    ;; back to top
 		]
 	]
 ]
@@ -706,16 +1080,17 @@ foreach [file code] examples [
 	print [as-red "Drawing example:" as-green mold out]
 	try/with [
 		code-init: none
-		if parse raw-src compose/deep [
+		unless parse raw-src compose/deep [
 			thru (join mold file " [") copy code-draw to "^/^-]"
 			thru "precode:"
 			opt [thru (join mold file " [") copy code-init to "^/^-]"]
 			to end
 		][
-			replace/all code-draw "^-^-" "    "
-			name: uppercase/part copy file 1
-			replace/all name #"-" #" "
+			do make error! join "Example not found in the source: " mold file
 		]
+		replace/all code-draw "^-^-" "    "
+		name: uppercase/part copy file 1
+		replace/all name #"-" #" "
 
 		append page rejoin [{^/^/### } name]
 		if code-init [
@@ -727,7 +1102,7 @@ foreach [file code] examples [
 			]
 		]
 
-		total-time: total-time + delta-time [img: draw 480x480 code]
+		total-time: total-time + delta-time [img: b2d/draw 480x480 code]
 		save out img
 
 		append page rejoin [
