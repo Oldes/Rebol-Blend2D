@@ -8,7 +8,7 @@ fish:  premultiply load %assets/fish.png
 gnome: premultiply load %assets/gnome.png
 text: "The quick brown fox jumps over the lazy dog. 123456780"
 
-grid10x10: draw 20x20 [fill 215.215.215 box 0x0 10x10 box 10x10 20x20]
+grid10x10: draw 20x20 [pen off fill 215.215.215 box 0x0 10x10 box 10x10 20x20]
 center:  240x240
 points:  #(f64! [100 100  100 380  380 380  380 100])
 points2: skip points 2
@@ -81,18 +81,18 @@ draw 480x480 [
 ![](assets/gen/fill-linear.png)
 
 
-### Fill conical
+### Fill conic
 ```rebol
 draw 480x480 [
-    fill conical 255.255.255 0 95.175.223 0.5 255.255.255 1 240x240
+    fill conic 255.255.255 0 95.175.223 0.5 255.255.255 1 240x240
     fill-all
-    fill conical 255.255.255 0 95.175.223 0.5 255.255.255 1 240x240 3.14 ;; rotated
+    fill conic 255.255.255 0 95.175.223 0.5 255.255.255 1 240x240 3.14 ;; rotated
     circle 240x240 200
-    fill conical 255.255.255 0 95.175.223 0.5 255.255.255 1 240x240 0 12 ;; repeated
+    fill conic 255.255.255 0 95.175.223 0.5 255.255.255 1 240x240 0 12 ;; repeated
     circle 240x240 100
 ]
 ```
-![](assets/gen/fill-conical.png)
+![](assets/gen/fill-conic.png)
 
 
 ### Clear
@@ -248,8 +248,8 @@ draw 480x480 [
     line-width 3
     pen red
     reset-matrix
-    scale 1.5
     translate 100x100
+    scale 1.5
     polygon 50x5 62x40 95x40 68x60 80x95 50x74 20x95 32x60 5x40 38x40
 
     reset-matrix        
@@ -257,13 +257,13 @@ draw 480x480 [
     polygon 50x5 62x40 95x40 68x60 80x95 50x74 20x95 32x60 5x40 38x40
 
     reset-matrix
-    scale .5
     translate 100x100
+    scale .5
     polygon 50x5 62x40 95x40 68x60 80x95 50x74 20x95 32x60 5x40 38x40
 
     reset-matrix
-    scale .2
     translate 100x100
+    scale .2
     polygon 50x5 62x40 95x40 68x60 80x95 50x74 20x95 32x60 5x40 38x40
 
     reset-matrix
@@ -303,34 +303,34 @@ draw 480x480 [
 ```rebol
 draw 480x480 [
     clear-all
-    scale 0.5
     translate 30x30
+    scale 0.5
     blend 'source-copy      image :fish  0x0
     blend 'source-over      image :gnome 0x0
-    translate 140x0
+    translate 280x0
     blend 'source-copy      image :fish  0x0
     blend 'source-copy      image :gnome 0x0
-    translate 140x0
+    translate 280x0
     blend 'source-copy      image :fish  0x0
     blend 'source-in        image :gnome 0x0
 
-    translate -280x140
+    translate -560x280
     blend 'source-copy      image :fish  0x0
     blend 'source-out       image :gnome 0x0
-    translate 140x0
+    translate 280x0
     blend 'source-copy      image :fish  0x0
     blend 'source-atop      image :gnome 0x0
-    translate 140x0
+    translate 280x0
     blend 'source-copy      image :fish  0x0
     blend 'destination-over image :gnome 0x0
 
-    translate -280x140
+    translate -560x280
     blend 'source-copy      image :fish  0x0
     blend 'destination-in   image :gnome 0x0
-    translate 140x0
+    translate 280x0
     blend 'source-copy      image :fish  0x0
     blend 'destination-out  image :gnome 0x0
-    translate 140x0
+    translate 280x0
     blend 'source-copy      image :fish  0x0
     blend 'destination-atop image :gnome 0x0
 ]
@@ -342,34 +342,34 @@ draw 480x480 [
 ```rebol
 draw 480x480 [
     clear-all
-    scale 0.5
     translate 30x30
+    scale 0.5
     blend 'source-copy      image :fish  0x0
     blend 'xor              image :gnome 0x0
-    translate 140x0
+    translate 280x0
     blend 'source-copy      image :fish  0x0
-    blend 'plus            image :gnome 0x0
-    translate 140x0
+    blend 'plus             image :gnome 0x0
+    translate 280x0
     blend 'source-copy      image :fish  0x0
-    blend 'minus             image :gnome 0x0
+    blend 'minus            image :gnome 0x0
 
-    translate -280x140
+    translate -560x280
     blend 'source-copy      image :fish  0x0
     blend 'modulate         image :gnome 0x0
-    translate 140x0
+    translate 280x0
     blend 'source-copy      image :fish  0x0
     blend 'multiply         image :gnome 0x0
-    translate 140x0
+    translate 280x0
     blend 'source-copy      image :fish  0x0
     blend 'screen           image :gnome 0x0
 
-    translate -280x140
+    translate -560x280
     blend 'source-copy      image :fish  0x0
     blend 'overlay          image :gnome 0x0
-    translate 140x0
+    translate 280x0
     blend 'source-copy      image :fish  0x0
     blend 'darken           image :gnome 0x0
-    translate 140x0
+    translate 280x0
     blend 'source-copy      image :fish  0x0
     blend 'lighten          image :gnome 0x0
 ]
@@ -381,34 +381,34 @@ draw 480x480 [
 ```rebol
 draw 480x480 [
     clear-all
-    scale 0.5
     translate 30x30
+    scale 0.5
     blend 'source-copy      image :fish  0x0
     blend 'color-dodge      image :gnome 0x0
-    translate 140x0
+    translate 280x0
     blend 'source-copy      image :fish  0x0
     blend 'color-burn       image :gnome 0x0
-    translate 140x0
+    translate 280x0
     blend 'source-copy      image :fish  0x0
     blend 'linear-burn      image :gnome 0x0
 
-    translate -280x140
+    translate -560x280
     blend 'source-copy      image :fish  0x0
     blend 'linear-light     image :gnome 0x0
-    translate 140x0
+    translate 280x0
     blend 'source-copy      image :fish  0x0
     blend 'pin-light        image :gnome 0x0
-    translate 140x0
+    translate 280x0
     blend 'source-copy      image :fish  0x0
     blend 'hard-light       image :gnome 0x0
 
-    translate -280x140
+    translate -560x280
     blend 'source-copy      image :fish  0x0
     blend 'soft-light       image :gnome 0x0
-    translate 140x0
+    translate 280x0
     blend 'source-copy      image :fish  0x0
     blend 'difference       image :gnome 0x0
-    translate 140x0
+    translate 280x0
     blend 'source-copy      image :fish  0x0
     blend 'exclusion        image :gnome 0x0
 ]
@@ -420,11 +420,11 @@ draw 480x480 [
 ```rebol
 draw 480x480 [
     fill 200.0.0.100 pen 0.0.0.100 line-width 10
-    box 20x20 440x440
+    rect 20x20 440x440
     rotate 45 240x240
-    box 20x20 440x440
+    rect 20x20 440x440
     reset-matrix
-    box 100x100 280x280
+    rect 100x100 280x280
 ]
 ```
 ![](assets/gen/box-rotate.png)
@@ -478,7 +478,7 @@ draw 480x480 [
     translate 15x20
     scale 2
     ;; axis
-    line-width 1 pen
+    line-width 1 pen black
     line 0x0 0x200 210x200  ;; axis
     ;; graph
     line-width 0.5 pen red
@@ -593,7 +593,7 @@ my-shape: b2d/path [
 ]
 ```
 ```rebol
-== #(handle! BLPath 0#f25418f0 size: 10)
+== #(handle! BLPath 0#7e7920d0 size: 10)
 ```
 
 ```rebol

@@ -44,7 +44,7 @@ fish:  premultiply load %assets/fish.png
 gnome: premultiply load %assets/gnome.png
 text: "The quick brown fox jumps over the lazy dog. 123456780"
 
-grid10x10: draw 20x20 [fill 215.215.215 box 0x0 10x10 box 10x10 20x20]
+grid10x10: draw 20x20 [pen off fill 215.215.215 box 0x0 10x10 box 10x10 20x20]
 center:  240x240
 points:  #(f64! [100 100  100 380  380 380  380 100])
 points2: skip points 2
@@ -96,12 +96,12 @@ examples: [
 		fill-all
 	]
 
-	%fill-conical [
-		fill conical 255.255.255 0 95.175.223 0.5 255.255.255 1 240x240
+	%fill-conic [
+		fill conic 255.255.255 0 95.175.223 0.5 255.255.255 1 240x240
 		fill-all
-		fill conical 255.255.255 0 95.175.223 0.5 255.255.255 1 240x240 3.14 ;; rotated
+		fill conic 255.255.255 0 95.175.223 0.5 255.255.255 1 240x240 3.14 ;; rotated
 		circle 240x240 200
-		fill conical 255.255.255 0 95.175.223 0.5 255.255.255 1 240x240 0 12 ;; repeated
+		fill conic 255.255.255 0 95.175.223 0.5 255.255.255 1 240x240 0 12 ;; repeated
 		circle 240x240 100
 	]
 
@@ -365,11 +365,11 @@ examples: [
 
 	%box-rotate [
 		fill 200.0.0.100 pen 0.0.0.100 line-width 10
-		box 20x20 440x440
+		rect 20x20 440x440
 		rotate 45 240x240
-		box 20x20 440x440
+		rect 20x20 440x440
 		reset-matrix
-		box 100x100 280x280
+		rect 100x100 280x280
 	]
 
 	%ellipse [
@@ -408,7 +408,7 @@ examples: [
 		translate 15x20
 		scale 2
 		;; axis
-		line-width 1 pen
+		line-width 1 pen black
 		line 0x0 0x200 210x200  ;; axis
 		;; graph
 		line-width 0.5 pen red
