@@ -115,6 +115,7 @@ words: [
 		line-width
 		line-cap
 		line-join
+		line-pattern ; dashes
 		alpha
 		blend     ; blend-mode?
 		composite ; composite-mode?
@@ -205,6 +206,7 @@ words: [
 		sweep
 		large
 		vectorial    ; text drawn like a shape
+		offset       ; the dash offset of line-pattern
 		;- image codecs
 		png
 		jpeg

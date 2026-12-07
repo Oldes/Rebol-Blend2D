@@ -572,7 +572,7 @@ my-shape: b2d/path [
 ]
 ```
 ```rebol
-== #(handle! BLPath 0#c3762310 size: 10)
+== #(handle! BLPath 0#c4025470 size: 7)
 ```
 
 ```rebol
@@ -1256,6 +1256,24 @@ draw 480x480 [
 ]
 ```
 ![](assets/gen/blend-reset.png)
+
+
+### Line pattern
+```rebol
+draw 480x480 [
+    line-width 6 pen 60.60.200
+    line-pattern 30 10           line 20x40  460x40
+    line-pattern 30 10 5 10      line 20x80  460x80
+    line-pattern 30 10 offset 20 line 20x120 460x120
+    line-cap 'round
+    line-pattern 0 16            line 20x160 460x160  ;; dots
+    line-cap 'butt
+    pen 200.60.60 fill 200.200.200.100
+    line-pattern [20 8]          circle 130x320 100
+    line-pattern none            circle 350x320 100   ;; solid again
+]
+```
+![](assets/gen/line-pattern.png)
 
 
 ### Spline

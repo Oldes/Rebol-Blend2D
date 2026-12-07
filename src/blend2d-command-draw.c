@@ -108,6 +108,10 @@ static const B2D_KEYWORD kw_text[] = {
 	{W_BLEND2D_ARG_VECTORIAL, 1},
 	{0, 0}
 };
+static const B2D_KEYWORD kw_dash_offset[] = {
+	{W_BLEND2D_ARG_OFFSET, 1},
+	{0, 0}
+};
 static const B2D_KEYWORD kw_arc[] = {
 	{W_BLEND2D_ARG_OPEN,   BL_GEOMETRY_TYPE_ARC_D},
 	{W_BLEND2D_ARG_PIE,    BL_GEOMETRY_TYPE_PIE_D},
@@ -216,6 +220,55 @@ static REBOOL pair_at(REBSER *ser, REBCNT index, REBDEC *xy) {
 	xy[1] = a.pair.y;
 	return TRUE;
 }
+
+// The lengths of `line-pattern` (dash, gap, dash, gap...): numbers inline, a
+// block of numbers or an f64 vector. Returns how many there are (0 for an
+// empty block or vector), or -1 when they are not valid: more than
+// MAX_DASHES, a negative one, or all of them 0.
+#define MAX_DASHES 64
+static REBINT dash_array(REBSER *cmds, REBCNT *index, float *dashes) {
+	RXIARG a;
+	REBDEC d, sum = 0, *data;
+	REBCNT i, len, n = 0;
+	REBCNT type = RL_GET_VALUE_RESOLVED(cmds, *index, &a);
+
+	if (type == RXT_BLOCK) {
+		REBSER *blk = (REBSER*)a.series;
+		for (i = a.index; i < SERIES_TAIL(blk); i++) {
+			if (n == MAX_DASHES || !number_at(blk, i, &d)) return -1;
+			dashes[n++] = (float)d;
+		}
+		(*index)++;
+	}
+	else if (type == RXT_VECTOR) {
+		if (!RXI_VECTOR_FLOAT(a.vector.info) || RXI_VECTOR_BITS(a.vector.info) != 64) return -1;
+		len = b2d_vector_f64(&a, &data);
+		if (len > MAX_DASHES) return -1;
+		for (i = 0; i < len; i++) dashes[n++] = (float)data[i];
+		(*index)++;
+	}
+	else if (type == RXT_INTEGER || type == RXT_DECIMAL) {
+		// the first one may come from a variable, the rest are inline
+		do {
+			if (n == MAX_DASHES) return -1;
+			dashes[n++] = (float)(type == RXT_INTEGER ? (REBDEC)a.int64 : a.dec64);
+			(*index)++;
+			type = RL_GET_VALUE(cmds, *index, &a);
+		} while (type == RXT_INTEGER || type == RXT_DECIMAL);
+	}
+	else return -1;
+
+	for (i = 0; i < n; i++) {
+		if (!(dashes[i] >= 0) || dashes[i] > 1e30f) return -1; // also NaN
+		sum += dashes[i];
+	}
+	if (n > 0 && sum == 0) return -1;
+	// NOTE: Blend2D dev strokes a single length solid (it dashes only with 2
+	// or more), although an odd count is otherwise repeated; so it is doubled.
+	if (n == 1) dashes[n++] = dashes[0];
+	return (REBINT)n;
+}
+
 
 // Adds the color stops at `index` of `ser` to the gradient: a run of colors
 // evenly spaced (color1 color2 ...), or colors each followed by its offset
@@ -726,6 +779,36 @@ COMMAND cmd_blend2d_draw(RXIFRM *frm, void *reb_ctx) {
 			}
 			bl_context_set_stroke_join(&ctx, (BLStrokeJoin)kw);
 			break;
+
+
+		case W_BLEND2D_CMD_LINE_PATTERN: {
+			// Dashes for the subsequent stroking; none, off or an empty block
+			// for a solid line again. The offset is 0 unless it is given.
+			float dashes[MAX_DASHES];
+			REBINT dash_count;
+			REBDEC dash_offset = 0;
+
+			type = RL_GET_VALUE_RESOLVED(cmds, index, &arg[0]);
+			if (type == RXT_NONE || (type == RXT_LOGIC && !arg[0].int32a)) {
+				index++;
+				dash_count = 0;
+			}
+			else {
+				dash_count = dash_array(cmds, &index, dashes);
+				if (dash_count < 0) goto error;
+				if (b2d_fetch_keyword(cmds, &index, kw_dash_offset, &kw)) {
+					RESOLVE_NUMBER_ARG(0, 0)
+					dash_offset = doubles[0];
+					if (dash_offset != dash_offset || dash_offset > 1e30 || dash_offset < -1e30) goto error;
+				}
+			}
+			// NOTE: not bl_context_reset_stroke_dash_array - in Blend2D dev it
+			// does nothing while there is a dash array (`has_dash_array` is
+			// inverted), so an empty array is set instead.
+			bl_context_set_stroke_dash_array_data(&ctx, dashes, (size_t)dash_count);
+			bl_context_set_stroke_dash_offset(&ctx, (float)dash_offset);
+			break;
+		}
 
 
 		case W_BLEND2D_CMD_LINE_CAP:

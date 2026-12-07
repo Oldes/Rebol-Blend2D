@@ -129,6 +129,20 @@ line-join: [
     ]
 ]
 
+line-pattern: [
+    "Set the dashes of subsequent stroking (solid by default); like the other stroke settings, restored by `push`"
+    lengths [
+        number! + "Dash, gap, dash, gap... lengths in user units; an odd count is repeated (at most 64, not negative, not all 0)"
+        block!    "The same lengths in a block"
+        vector!   "#(f64!) lengths"
+        none!     "A solid line again (so does off, or an empty block)"
+    ]
+    offset [
+        "How far into the pattern the line starts: the number after `offset` (0 by default)"
+        'offset number!
+        optional
+    ]
+]
 line-cap: [
     "Set line cap style for the ends of lines"
     cap [

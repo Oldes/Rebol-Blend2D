@@ -231,6 +231,22 @@ line-join mode
   * `'miter-revert` The same as 'miter 'bevel (as in AGG)
   * `integer!` 0 = miter, 1 = bevel, 2 = round
 
+### `line-pattern`
+
+Set the dashes of subsequent stroking (solid by default); like the other stroke settings, restored by `push`
+
+```rebol
+line-pattern lengths [offset]
+```
+
+* `lengths`
+  * `number! +` Dash, gap, dash, gap... lengths in user units; an odd count is repeated (at most 64, not negative, not all 0)
+  * `block!` The same lengths in a block
+  * `vector!` #(f64!) lengths
+  * `none!` A solid line again (so does off, or an empty block)
+* `offset` *(optional)* How far into the pattern the line starts: the number after `offset` (0 by default)
+  * `'offset number!`
+
 ### `line-cap`
 
 Set line cap style for the ends of lines

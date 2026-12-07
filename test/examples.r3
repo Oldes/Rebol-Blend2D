@@ -955,6 +955,19 @@ examples: [
 	]
 	;-- Blend2D only -------------------------------------------------------------
 
+	%line-pattern [
+		line-width 6 pen 60.60.200
+		line-pattern 30 10           line 20x40  460x40
+		line-pattern 30 10 5 10      line 20x80  460x80
+		line-pattern 30 10 offset 20 line 20x120 460x120
+		line-cap 'round
+		line-pattern 0 16            line 20x160 460x160  ;; dots
+		line-cap 'butt
+		pen 200.60.60 fill 200.200.200.100
+		line-pattern [20 8]          circle 130x320 100
+		line-pattern none            circle 350x320 100   ;; solid again
+	]
+
 	%spline [
 		;; unlike `cubic`, whose points steer the curve from outside, a
 		;; spline is interpolating - it passes through every knot

@@ -612,6 +612,86 @@ bw: [255.255.255 0.0.0]
 
 
 ;;=============================================================================
+group "draw: line-pattern"
+;;=============================================================================
+
+;; a 2 wide line across the image; the pixels of row 3 are inside it
+dashed: func [pattern [block!]] [
+	draw 32x8 compose [clear-all line-width 2 (pattern) line 0x4 32x4]
+]
+;; the alpha of the pixels inside the first dash, the first gap and the next dash
+runs: func [img] [reduce [pa img 1 3  pa img 5 3  pa img 9 3]]
+
+--test-- "a line is solid by default" [[255 255 255] == runs dashed []]
+--test-- "line-pattern dashes a line" [[255 0 255] == runs dashed [line-pattern 4 4]]
+--test-- "the lengths in a block" [
+	(dashed [line-pattern 4 4]) == dashed [line-pattern [4 4]]
+]
+--test-- "the lengths in a vector" [
+	(dashed [line-pattern 4 4]) == dashed [line-pattern #(f64! [4 4])]
+]
+--test-- "the lengths from variables" [
+	dash: 4  lengths: [4 4]  vec: #(f64! [4 4])
+	all [
+		(dashed [line-pattern 4 4]) == dashed [line-pattern dash 4]
+		(dashed [line-pattern 4 4]) == dashed [line-pattern lengths]
+		(dashed [line-pattern 4 4]) == dashed [line-pattern vec]
+	]
+]
+--test-- "decimal lengths" [(dashed [line-pattern 4 4]) == dashed [line-pattern 4.0 4.0]]
+--test-- "an odd count of lengths is repeated" [[255 0 255] == runs dashed [line-pattern 4]]
+--test-- "the offset shifts the pattern" [[0 255 0] == runs dashed [line-pattern 4 4 offset 4]]
+--test-- "the offset as a lit-word" [
+	(dashed [line-pattern 4 4 offset 4]) == dashed [line-pattern 4 4 'offset 4]
+]
+--test-- "the offset after a block" [
+	(dashed [line-pattern 4 4 offset 4]) == dashed [line-pattern [4 4] offset 4]
+]
+--test-- "a new pattern starts with the offset 0" [
+	[255 0 255] == runs dashed [line-pattern 4 4 offset 4 line-pattern 4 4]
+]
+--test-- "none, off, false and an empty block make it solid again" [
+	all [
+		[255 255 255] == runs dashed [line-pattern 4 4 line-pattern none]
+		[255 255 255] == runs dashed [line-pattern 4 4 line-pattern off]
+		[255 255 255] == runs dashed [line-pattern 4 4 line-pattern false]
+		[255 255 255] == runs dashed [line-pattern 4 4 line-pattern []]
+	]
+]
+--test-- "push restores the pattern" [
+	[255 255 255] == runs dashed [push [line-pattern 4 4]]
+]
+--test-- "a scoped block restores the pattern" [
+	[255 255 255] == runs dashed [translate 0x0 [line-pattern 4 4]]
+]
+--test-- "the command after the lengths is still evaluated" [
+	d: draw 32x8 [clear-all line-pattern 4 4 pen off fill 255.0.0 box 0x0 2x2]
+	is? (px d 0 0) 255.0.0
+]
+--test-- "shapes are dashed too" [
+	d: draw 32x32 [clear-all line-width 2 line-pattern 4 4 box 4x4 28x28]
+	;; the top edge (wherever the pattern starts) has both dashes and gaps
+	alphas: collect [repeat x 20 [keep pa d 5 + x 4]]
+	all [find alphas 255  find alphas 0  true]
+]
+--test-- "invalid lengths are skipped" [
+	all [
+		[255 255 255] == runs dashed [line-pattern -1 4]
+		[255 255 255] == runs dashed [line-pattern 0 0]
+		[255 255 255] == runs dashed [line-pattern [4 "x"]]
+		[255 255 255] == runs dashed [line-pattern #(f32! [4 4])]
+		[255 255 255] == runs dashed [line-pattern "4 4"]
+		[255 255 255] == runs dashed [line-pattern 4 4 offset "x"]
+	]
+]
+--test-- "at most 64 lengths" [
+	all [
+		(dashed [line-pattern 4 4]) == dashed compose [line-pattern (append/dup copy [] 4 64)]
+		[255 255 255] == runs dashed compose [line-pattern (append/dup copy [] 4 65)]
+	]
+]
+
+;;=============================================================================
 group "draw: keyword arguments"
 ;;=============================================================================
 ;; A keyword argument is a word or a lit-word, recognized before it would be
