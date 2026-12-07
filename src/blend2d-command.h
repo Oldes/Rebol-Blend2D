@@ -52,12 +52,41 @@
 // Reads a word at `index` and maps it through `words`; TRUE when it is one.
 REBOOL fetch_word(REBSER *cmds, REBCNT index, u32 *words, REBCNT *cmd);
 
-// Reads an argument word (or a plain integer) at `index` and converts it into
-// a Blend2D enumeration value: `start` is the W_BLEND2D_ARG_* value the
-// enumeration begins at, `max` its highest valid value. FALSE when the value
-// is not a word of that group, or is out of range - the caller then keeps its
-// default and does NOT consume the value.
-REBOOL fetch_mode(REBSER *cmds, REBCNT index, REBCNT *result, REBCNT start, REBCNT max);
+// One keyword valid at a position of the dialect: `word` is its
+// W_BLEND2D_ARG_* value, `value` what it stands for (usually a Blend2D
+// enumeration value). A table ends with a {0, 0} entry.
+typedef struct {
+	REBCNT word;
+	REBINT value;
+} B2D_KEYWORD;
+
+// TRUE when the value at *index is a keyword of `table` - a word or a
+// lit-word, or a word or a get-word whose value is one. Its value is stored into `value`
+// and *index is advanced past it; otherwise nothing is consumed.
+REBOOL b2d_fetch_keyword(REBSER *cmds, REBCNT *index, const B2D_KEYWORD *table, REBINT *value);
+
+// The values of an #(f64!) vector argument from its position: their count
+// (0 when it is of another type or positioned at or past its tail).
+REBCNT b2d_vector_f64(RXIARG *arg, REBDEC **data);
+
+//== log level ================================================================
+// How an invalid command is reported (see `set-log-level`).
+enum {
+	B2D_LOG_SILENT,   // skipped
+	B2D_LOG_WARNING,  // printed and skipped
+	B2D_LOG_ERROR,    // thrown
+	B2D_LOG_DEBUG,    // thrown, and every command is traced
+};
+extern int  b2d_log_level;
+extern char b2d_error[256]; // the message of the error being thrown
+
+// Reports an invalid command of a dialect: the command (the value at
+// cmd_pos - 1) and its arguments up to `index`. `known` is FALSE when the
+// value is not a command of the dialect at all. Returns TRUE when the
+// evaluation must stop (the message is then in b2d_error).
+REBOOL b2d_report_error(const char *dialect, REBSER *cmds, REBCNT cmd_pos, REBCNT index, REBOOL known);
+// Prints the command at `pos` (level B2D_LOG_DEBUG only).
+void b2d_trace_command(const char *dialect, REBSER *cmds, REBCNT pos);
 
 // Converts a file! (to an OS local path) or a string! argument into a fresh,
 // null terminated UTF-8 series, or NULL for any other type. The result is not
@@ -71,8 +100,13 @@ REBSER* b2d_file_arg(RXIARG *arg, REBCNT type);
 BLResult b2d_init_image_from_file(BLImageCore *image, REBSER *file_name);
 BLResult b2d_init_image_from_arg(BLImageCore *image, RXIARG *arg, REBCNT type);
 
-// blend2d-command-path.c - fills `path` from the path dialect in `cmds`
-REBCNT b2d_init_path_from_block(BLPathCore *path, REBSER *cmds, REBCNT index);
+// blend2d-command-font.c - a font face from a binary's data, from its position
+BLResult b2d_font_face_from_binary(BLFontFaceCore *face, REBSER *bin, REBCNT index);
+
+// blend2d-command-path.c - fills `path` from the path dialect in `cmds`;
+// FALSE when an invalid command stops the evaluation (see the log level).
+// `dialect` names it in the messages.
+REBOOL b2d_init_path_from_block(BLPathCore *path, REBSER *cmds, REBCNT index, const char *dialect);
 
 // blend2d-command-draw.c - resolves the first argument (an image! to draw
 // into, or a pair! - the size of a new one) and leaves it in frame slot 1,
@@ -152,6 +186,10 @@ int BLFontFace_mold(REBHOB *hob, REBSER *str);
 #define RESOLVE_STRING_ARG(a) RESOLVE_ARG(a) \
 	if (type != RXT_STRING) goto error;
 
+#define FETCH_2_PAIRS(c, i, a1, a2) ( \
+	   RXT_PAIR == RL_GET_VALUE(c, i,   &a1) \
+	&& RXT_PAIR == RL_GET_VALUE(c, i+1, &a2))
+
 #define FETCH_3_PAIRS(c, i, a1, a2, a3) ( \
 	   RXT_PAIR == RL_GET_VALUE(c, i,   &a1) \
 	&& RXT_PAIR == RL_GET_VALUE(c, i+1, &a2) \
@@ -160,11 +198,10 @@ int BLFontFace_mold(REBHOB *hob, REBSER *str);
 #define ARG_X(n) (arg[n].pair.x)
 #define ARG_Y(n) (arg[n].pair.y)
 
-#define OPT_WORD_FLAG(flag, name) \
-	if (fetch_word(cmds, index, Blend2d_arg_words, &cmd) && cmd == name) { flag = TRUE; index++; }
-
+// Expects `has_fill`, `has_stroke` and `stroke_width` in scope; a width of 0
+// draws no stroke (the pen stays on).
 #define DRAW_GEOMETRY(ctx, mode, data) \
-	if (has_fill  ) bl_context_fill_geometry  (&ctx, mode, data); \
-	if (has_stroke) bl_context_stroke_geometry(&ctx, mode, data);
+	if (has_fill) bl_context_fill_geometry(&ctx, mode, data); \
+	if (has_stroke && stroke_width > 0) bl_context_stroke_geometry(&ctx, mode, data);
 
 #endif // BLEND2D_COMMAND_H

@@ -61,30 +61,42 @@ extern u32 Blend2d_codec_word;
 ;; ---------------------------------------------------------------------------
 ;; Words resolved at init time through RL_MAP_WORDS.
 ;;
-;; `cmd` holds the words of the `draw` dialect, `arg` the words used as their
-;; arguments. The ORDER OF BOTH LISTS IS SIGNIFICANT: the generated
-;; W_BLEND2D_ARG_* values are used as offsets into Blend2D's own enumerations
-;; (extend modes, gradient types, composition operators), so words may only be
-;; appended at the end of a group, never reordered.
+;; `cmd` holds the words of the `draw` and path dialects, `arg` the words used
+;; as their arguments. The generated W_BLEND2D_ARG_* values are only looked up
+;; in the keyword tables of the C sources (see b2d_fetch_keyword) - never used
+;; as offsets into Blend2D's enumerations - so the order is not significant.
+;; A word may be listed only ONCE per list (each becomes an enum value).
 ;;
 ;; The path-accessor words of the `handles:` block below are collected into
 ;; `arg` by the generator - they are appended after the words listed here.
 words: [
 	cmd: [
 		move
+		move-by
 		line
+		line-by
 		curve
+		curve-by
 		curv
+		curv-by
 		cubic
+		cubic-by
 		quad
+		quad-by
 		hline
+		hline-by
 		vline
+		vline-by
 		qcurve
+		qcurve-by
 		qcurv
+		qcurv-by
+		arc-by
 
 		polygon
 		shape
-		box
+		box       ; two corners
+		rect      ; a corner and a size
 		circle
 		ellipse
 		arc
@@ -93,6 +105,7 @@ words: [
 		fill-all ; fills all context area
 		clear
 		clear-all
+		clear-clip
 		point
 		point-size
 		triangle
@@ -107,6 +120,10 @@ words: [
 		composite ; composite-mode?
 
 		reset-matrix
+		invert-matrix
+		matrix
+		skew
+		transform
 		rotate
 		scale
 		translate
@@ -115,6 +132,7 @@ words: [
 		clip
 
 		font
+		push
 		spline
 		;- aliases (for compatibility)
 		fill-pen ; alias for `fill`
@@ -133,7 +151,10 @@ words: [
 		;- gradient types:
 		linear
 		radial
-		conical
+		conic
+		;- gradient spread (`pad` is listed with the extend modes):
+		repeat
+		reflect
 		;- blend modes:
 		source-over      ; BL_COMP_OP_SRC_OVER = 0,
 		source-copy      ; BL_COMP_OP_SRC_COPY = 1,
@@ -167,13 +188,23 @@ words: [
 		;- line-join:
 		miter
 		bevel
-		round
+		round        ; also a line-cap
+		miter-round  ; the same as `miter round`
+		miter-revert ; the same as `miter bevel`
+		;- line-cap (`round` is listed with line-join):
+		butt
+		square
+		round-in
+		triangle     ; also a command name
+		triangle-in
 		;- arc types:
+		open
 		pie
 		closed ; same as pie
 		chord
 		sweep
 		large
+		vectorial    ; text drawn like a shape
 		;- image codecs
 		png
 		jpeg
@@ -248,7 +279,7 @@ commands: [
 	]
 	font: [
 		{Prepares font handle}
-		file [file! string!] "Font location or name"
+		file [file! string! binary!] "Font location or name, or its data"
 	]
 	image: [
 		{Prepares Blend2D's native image}
@@ -282,6 +313,13 @@ commands: [
 		{Multiplies the colour channels of an image by its alpha, in place}
 		image [image!] "Modified"
 		/back "Undoes the premultiplication instead"
+	]
+	log-level: [
+		"Returns how the dialects report invalid commands (see `set-log-level`)"
+	]
+	set-log-level: [
+		"Sets how the dialects report invalid commands. Returns the previous level."
+		level [integer!] "0 = silent (skipped), 1 = warning (printed and skipped), 2 = error (thrown), 3 = debug (as 2, and every command is traced)"
 	]
 	;; A scratch pad for quick native experiments - not part of the module's
 	;; interface. Enable it here AND in the nest file (which leaves

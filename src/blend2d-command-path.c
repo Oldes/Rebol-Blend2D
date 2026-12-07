@@ -18,14 +18,27 @@ REBOOL b2d_spline_command(BLPathCore *path, REBSER *cmds, REBCNT *index_io);
 
 static const REBYTE *ERR_NO_HANDLE = (const REBYTE*)"Blend2D failed to make a path handle!";
 
+// The optional flags of `arc` (see b2d_fetch_keyword)
+static const B2D_KEYWORD kw_arc_flag[] = {
+	{W_BLEND2D_ARG_SWEEP, 1},
+	{W_BLEND2D_ARG_LARGE, 2},
+	{0, 0}
+};
+
+
+// The point the -by commands are relative to (see below); 0x0 for the
+// absolute ones. bl_path_get_last_vertex gives 0x0 when there is none.
+#define CURRENT_POINT(relative) \
+	if (relative) bl_path_get_last_vertex(path, &pos); \
+	else pos.x = pos.y = 0;
 
 // Evaluates the path dialect of `cmds` (starting at `index`) into `path`.
-// Returns 0 when everything was understood, 1 when at least one command was
-// skipped - evaluation itself never stops on a bad command, it resumes at the
-// next word which names one.
-REBCNT b2d_init_path_from_block(BLPathCore *path, REBSER *cmds, REBCNT index) {
+// A bad command is skipped and the evaluation resumes at the next word which
+// names one - unless the log level says to stop, then FALSE is returned.
+REBOOL b2d_init_path_from_block(BLPathCore *path, REBSER *cmds, REBCNT index, const char *dialect) {
 	REBCNT cmd = 0, type, cmd_pos = 0;
-	REBOOL sweepFlag, largeFlag;
+	REBOOL sweepFlag, largeFlag, rel;
+	REBINT kw, flags;
 	BLPoint pos;
 	REBDEC doubles[DOUBLE_BUFFER_SIZE];
 	RXIARG arg[ARG_BUFFER_SIZE];
@@ -33,54 +46,79 @@ REBCNT b2d_init_path_from_block(BLPathCore *path, REBSER *cmds, REBCNT index) {
 	while (index < SERIES_TAIL(cmds)) {
 		if (!fetch_word(cmds, index++, Blend2d_cmd_words, &cmd)) {
 			trace("expected word as a command!");
+			// resume right after the value which is not a command
+			// NOTE: the position used to stay 0 when the very first value was
+			// not a command, so the evaluation restarted from the series' head
+			// instead of the position the block was given at.
+			cmd = 0;
+			cmd_pos = index;
 			goto error;
 		}
 	process_cmd: // reached from the error loop, which skips values until it finds a command
 
 		cmd_pos = index; // used to report the error position
+		if (b2d_log_level >= B2D_LOG_DEBUG) b2d_trace_command(dialect, cmds, cmd_pos - 1);
 		debug_print("path cmd index: %u cmd: %u\n", index, cmd);
 		switch (cmd) {
 
+		// The -by commands are relative to the current point - the end of the
+		// previous segment, or the start of the subpath after `close`, or 0x0
+		// in an empty path. A segment's control points are relative to the
+		// same point as its end.
 		case W_BLEND2D_CMD_MOVE:
+		case W_BLEND2D_CMD_MOVE_BY:
 			RESOLVE_PAIR_ARG(0, 0);
-			bl_path_move_to(path, doubles[0], doubles[1]);
+			CURRENT_POINT(cmd == W_BLEND2D_CMD_MOVE_BY);
+			bl_path_move_to(path, pos.x + doubles[0], pos.y + doubles[1]);
 			break;
 
 		case W_BLEND2D_CMD_LINE:
+		case W_BLEND2D_CMD_LINE_BY:
+			rel = (cmd == W_BLEND2D_CMD_LINE_BY);
 			RESOLVE_PAIR_ARG(0, 0);
-			bl_path_line_to(path, doubles[0], doubles[1]);
+			CURRENT_POINT(rel);
+			bl_path_line_to(path, pos.x + doubles[0], pos.y + doubles[1]);
 			while (RXT_PAIR == RL_GET_VALUE(cmds, index, &arg[0])) {
 				index++;
-				bl_path_line_to(path, (double)arg[0].pair.x, (double)arg[0].pair.y);
+				CURRENT_POINT(rel);
+				bl_path_line_to(path, pos.x + ARG_X(0), pos.y + ARG_Y(0));
 			}
 			break;
 
 		case W_BLEND2D_CMD_ARC:
+		case W_BLEND2D_CMD_ARC_BY:
 			RESOLVE_PAIR_ARG(0, 3);   // arc's end point
 			RESOLVE_NUMBER_ARG(1, 0); // radius of the circle along x axis
 			RESOLVE_NUMBER_ARG(2, 1); // radius of the circle along y axis
 			RESOLVE_NUMBER_ARG(3, 2); // rotation angle of the underlying ellipse in degrees
 
 			TO_RADIANS(doubles[2]);
-			sweepFlag = FALSE;
-			largeFlag = FALSE;
+			// the optional flags, in any order
+			flags = 0;
+			while (b2d_fetch_keyword(cmds, &index, kw_arc_flag, &kw)) flags |= kw;
+			sweepFlag = (flags & 1) != 0;
+			largeFlag = (flags & 2) != 0;
 
-			OPT_WORD_FLAG(sweepFlag, W_BLEND2D_ARG_SWEEP);
-			OPT_WORD_FLAG(largeFlag, W_BLEND2D_ARG_LARGE);
-
-			bl_path_elliptic_arc_to(path, doubles[0], doubles[1], doubles[2], largeFlag, sweepFlag, doubles[3], doubles[4]);
+			CURRENT_POINT(cmd == W_BLEND2D_CMD_ARC_BY);
+			bl_path_elliptic_arc_to(path, doubles[0], doubles[1], doubles[2], largeFlag, sweepFlag, pos.x + doubles[3], pos.y + doubles[4]);
 			break;
 
 		case W_BLEND2D_CMD_CURVE:
+		case W_BLEND2D_CMD_CURVE_BY:
 			// A cubic Bezier curve is defined by a start point, an end point
 			// and two control points.
+			rel = (cmd == W_BLEND2D_CMD_CURVE_BY);
 			while (
 				RXT_PAIR == RL_GET_VALUE(cmds, index,     &arg[0]) &&
 				RXT_PAIR == RL_GET_VALUE(cmds, index + 1, &arg[1]) &&
 				RXT_PAIR == RL_GET_VALUE(cmds, index + 2, &arg[2])
 			) {
 				index += 3;
-				bl_path_cubic_to(path, ARG_X(0), ARG_Y(0), ARG_X(1), ARG_Y(1), ARG_X(2), ARG_Y(2));
+				CURRENT_POINT(rel);
+				bl_path_cubic_to(path,
+					pos.x + ARG_X(0), pos.y + ARG_Y(0),
+					pos.x + ARG_X(1), pos.y + ARG_Y(1),
+					pos.x + ARG_X(2), pos.y + ARG_Y(2));
 			}
 			break;
 
@@ -90,43 +128,60 @@ REBCNT b2d_init_path_from_block(BLPathCore *path, REBSER *cmds, REBCNT index) {
 			break;
 
 		case W_BLEND2D_CMD_CURV:
+		case W_BLEND2D_CMD_CURV_BY:
+			rel = (cmd == W_BLEND2D_CMD_CURV_BY);
 			while (
 				RXT_PAIR == RL_GET_VALUE(cmds, index,     &arg[0]) &&
 				RXT_PAIR == RL_GET_VALUE(cmds, index + 1, &arg[1])
 			) {
 				index += 2;
-				bl_path_smooth_cubic_to(path, ARG_X(0), ARG_Y(0), ARG_X(1), ARG_Y(1));
+				CURRENT_POINT(rel);
+				bl_path_smooth_cubic_to(path,
+					pos.x + ARG_X(0), pos.y + ARG_Y(0),
+					pos.x + ARG_X(1), pos.y + ARG_Y(1));
 			}
 			break;
 
 		case W_BLEND2D_CMD_QCURVE:
+		case W_BLEND2D_CMD_QCURVE_BY:
 			// A quadratic Bezier curve is defined by a start point, an end
 			// point and one control point.
+			rel = (cmd == W_BLEND2D_CMD_QCURVE_BY);
 			while (
 				RXT_PAIR == RL_GET_VALUE(cmds, index,     &arg[0]) &&
 				RXT_PAIR == RL_GET_VALUE(cmds, index + 1, &arg[1])
 			) {
 				index += 2;
-				bl_path_quad_to(path, ARG_X(0), ARG_Y(0), ARG_X(1), ARG_Y(1));
+				CURRENT_POINT(rel);
+				bl_path_quad_to(path,
+					pos.x + ARG_X(0), pos.y + ARG_Y(0),
+					pos.x + ARG_X(1), pos.y + ARG_Y(1));
 			}
 			break;
 
 		case W_BLEND2D_CMD_QCURV:
+		case W_BLEND2D_CMD_QCURV_BY:
+			rel = (cmd == W_BLEND2D_CMD_QCURV_BY);
 			while (RXT_PAIR == RL_GET_VALUE(cmds, index, &arg[0])) {
 				index += 1;
-				bl_path_smooth_quad_to(path, ARG_X(0), ARG_Y(0));
+				CURRENT_POINT(rel);
+				bl_path_smooth_quad_to(path, pos.x + ARG_X(0), pos.y + ARG_Y(0));
 			}
 			break;
 
 		case W_BLEND2D_CMD_HLINE:
+		case W_BLEND2D_CMD_HLINE_BY:
 			RESOLVE_NUMBER_ARG(0, 0);
 			bl_path_get_last_vertex(path, &pos);
+			if (cmd == W_BLEND2D_CMD_HLINE_BY) doubles[0] += pos.x;
 			bl_path_line_to(path, doubles[0], pos.y);
 			break;
 
 		case W_BLEND2D_CMD_VLINE:
+		case W_BLEND2D_CMD_VLINE_BY:
 			RESOLVE_NUMBER_ARG(0, 0);
 			bl_path_get_last_vertex(path, &pos);
+			if (cmd == W_BLEND2D_CMD_VLINE_BY) doubles[0] += pos.y;
 			bl_path_line_to(path, pos.x, doubles[0]);
 			break;
 
@@ -136,6 +191,7 @@ REBCNT b2d_init_path_from_block(BLPathCore *path, REBSER *cmds, REBCNT index) {
 
 		default:
 			debug_print("unknown path command.. index: %u\n", index);
+			cmd = 0; // a word of the other dialect
 			goto error;
 		} // switch end
 		continue;
@@ -144,15 +200,16 @@ REBCNT b2d_init_path_from_block(BLPathCore *path, REBSER *cmds, REBCNT index) {
 		// A bad command does not stop the evaluation; the remaining ones may
 		// still be processed.
 		debug_print("path command error at index... %u\n", cmd_pos);
+		if (b2d_report_error(dialect, cmds, cmd_pos, index, cmd != 0)) return FALSE;
 		index = cmd_pos;
 		while (index < SERIES_TAIL(cmds)) {
 			if (fetch_word(cmds, index++, Blend2d_cmd_words, &cmd)) {
 				goto process_cmd;
 			}
 		}
-		return 1;
+		return TRUE;
 	} // while end
-	return 0;
+	return TRUE;
 }
 
 
@@ -166,7 +223,10 @@ COMMAND cmd_blend2d_path(RXIFRM *frm, void *ctx) {
 	debug_print("New path handle: %u data: %p\n", hob->sym, (void*)hob->data);
 	bl_path_init(path);
 
-	b2d_init_path_from_block(path, RXA_SERIES(frm, 1), RXA_INDEX(frm, 1));
+	if (!b2d_init_path_from_block(path, RXA_SERIES(frm, 1), RXA_INDEX(frm, 1), "path")) {
+		// the handle is not referenced, so the GC releases it
+		RETURN_ERROR(b2d_error);
+	}
 
 	RETURN_HANDLE(hob);
 }

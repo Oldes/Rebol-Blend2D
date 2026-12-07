@@ -14,19 +14,40 @@
 #include "blend2d-command.h"
 
 static const REBYTE *ERR_NO_HANDLE = (const REBYTE*)"Blend2D failed to make a font handle!";
-static const REBYTE *ERR_BAD_FILE  = (const REBYTE*)"Blend2D failed to load the font file!";
+static const REBYTE *ERR_BAD_FILE  = (const REBYTE*)"Blend2D failed to load the font!";
+
+
+// Makes a font face from the data of a binary, from its position. The data
+// are copied, so the face does not depend on the binary.
+BLResult b2d_font_face_from_binary(BLFontFaceCore *face, REBSER *bin, REBCNT index) {
+	BLArrayCore    array;
+	BLFontDataCore data;
+	BLResult r;
+
+	if (index >= SERIES_TAIL(bin)) return BL_ERROR_INVALID_VALUE;
+	bl_array_init(&array, BL_OBJECT_TYPE_ARRAY_UINT8);
+	bl_font_data_init(&data);
+	r = bl_array_append_data(&array, SERIES_DATA(bin) + index, SERIES_TAIL(bin) - index);
+	if (r == BL_SUCCESS) r = bl_font_data_create_from_data_array(&data, &array);
+	if (r == BL_SUCCESS) r = bl_font_face_create_from_data(face, &data, 0);
+	bl_font_data_reset(&data);
+	bl_array_reset(&array);
+	return r;
+}
 
 
 COMMAND cmd_blend2d_font(RXIFRM *frm, void *ctx) {
 	BLResult r;
 	BLFontFaceCore *face;
 	REBHOB *hob;
-	REBSER *file;
+	REBSER *file = NULL;
 
 	// Converted before the handle is made: the conversion allocates a series,
 	// and nothing references the fresh handle yet.
-	file = b2d_file_arg(&RXA_ARG(frm, 1), RXA_TYPE(frm, 1));
-	if (file == NULL) RETURN_ERROR(ERR_BAD_FILE);
+	if (RXA_TYPE(frm, 1) != RXT_BINARY) {
+		file = b2d_file_arg(&RXA_ARG(frm, 1), RXA_TYPE(frm, 1));
+		if (file == NULL) RETURN_ERROR(ERR_BAD_FILE);
+	}
 
 	hob = RL_MAKE_HANDLE_CONTEXT(Handle_BLFontFace);
 	if (hob == NULL) RETURN_ERROR(ERR_NO_HANDLE);
@@ -34,9 +55,15 @@ COMMAND cmd_blend2d_font(RXIFRM *frm, void *ctx) {
 	face = (BLFontFaceCore*)hob->data;
 	bl_font_face_init(face);
 
-	r = bl_font_face_create_from_file(face, SERIES_TEXT(file), BL_FILE_READ_MMAP_ENABLED | BL_FILE_READ_MMAP_AVOID_SMALL);
+	if (file) {
+		r = bl_font_face_create_from_file(face, SERIES_TEXT(file), BL_FILE_READ_MMAP_ENABLED | BL_FILE_READ_MMAP_AVOID_SMALL);
+	}
+	else {
+		// the font's data, from its position
+		r = b2d_font_face_from_binary(face, (REBSER*)RXA_SERIES(frm, 1), RXA_INDEX(frm, 1));
+	}
 	if (r != BL_SUCCESS) {
-		debug_print("Failed to load font: %s, reason: %i\n", SERIES_TEXT(file), r);
+		debug_print("Failed to load font, reason: %i\n", r);
 		RETURN_ERROR(ERR_BAD_FILE);
 	}
 	RETURN_HANDLE(hob);
