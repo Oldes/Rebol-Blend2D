@@ -215,13 +215,13 @@ eggs: only [
 	#if Windows? [
 		"Rebol/Blend2D extension - x86" [
 			:r3-extension :target-x86
-			name:       %blend2d-windows-x86
+			name:       %blend2d-windows-x86.rebx
 			include:    %$SISKIN_INSTALL/x86/include/
 			libraries: [%$SISKIN_INSTALL/x86/lib/blend2d]
 		]
 		"Rebol/Blend2D extension - x64" [
 			:r3-extension :target-x64
-			name:       %blend2d-windows-x64
+			name:       %blend2d-windows-x64.rebx
 			include:    %$SISKIN_INSTALL/x64/include/
 			libraries: [%$SISKIN_INSTALL/x64/lib/blend2d]
 		]
@@ -230,13 +230,13 @@ eggs: only [
 	#if macOS? [
 		"Rebol/Blend2D extension - x64" [
 			:r3-extension :target-x64
-			name:       %blend2d-macos-x64
+			name:       %blend2d-macos-x64.rebx
 			include:    %$SISKIN_INSTALL/x64/include/
 			libraries: [%c %m %stdc++ %$SISKIN_INSTALL/x64/lib/ %blend2d]
 		]
 		"Rebol/Blend2D extension - arm64" [
 			:r3-extension :target-arm64
-			name:       %blend2d-macos-arm64
+			name:       %blend2d-macos-arm64.rebx
 			include:    %$SISKIN_INSTALL/arm64/include/
 			libraries: [%c %m %stdc++ %$SISKIN_INSTALL/arm64/lib/ %blend2d]
 		]
@@ -245,7 +245,7 @@ eggs: only [
 	#if Linux? [
 		"Rebol extension" [
 			:r3-extension :target-x64
-			name:       %blend2d-linux-x64
+			name:       %blend2d-linux-x64.rebx
 			libraries: [%c %m %stdc++ %$SISKIN_INSTALL/x64/lib/ %blend2d]
 		]
 	]
