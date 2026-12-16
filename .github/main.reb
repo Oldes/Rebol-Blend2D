@@ -14,7 +14,7 @@ jobs: [
 	macos   [arch: [x64 arm64] if-rule: manual]
 ]
 steps: [
-	cache  blend2d 
+	cache  @blend2d  ;-- the key includes the nest's hash, so a version change rebuilds it
 	lib    "Static Blend2D library @ARCH@" %cmake-blend2d-@ARCH@
 	build  "Rebol Blend2D extension @ARCH@" %blend2d-@OS@-@ARCH@.rebx
 	test   [
