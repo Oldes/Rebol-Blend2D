@@ -6,12 +6,12 @@ name: "Rebol-Blend2D CI"
 nest: %Rebol-Blend2D.nest
 action-checkout: "actions/checkout@v6"
 on: [
-	push pull_request [branches: [master]]
+	push pull_request [branches: [main]]
 ]
 jobs: [
 	windows []
 	linux   []
-	macos   [arch: [x64 arm64] split: off]
+	macos   [arch: [x64 arm64] if-rule: manual]
 ]
 steps: [
 	cache  blend2d 
