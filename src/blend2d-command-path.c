@@ -18,6 +18,18 @@ REBOOL b2d_spline_command(BLPathCore *path, REBSER *cmds, REBCNT *index_io);
 
 static const REBYTE *ERR_NO_HANDLE = (const REBYTE*)"Blend2D failed to make a path handle!";
 
+// A number at `index` (integer!, decimal! or percent!), resolved - used by
+// `conic` for its weight. The same helper is a static of
+// blend2d-command-draw.c; if a third dialect source needs it, it should move
+// to blend2d-command.c instead of being copied again.
+static REBOOL number_at(REBSER *ser, REBCNT index, REBDEC *num) {
+	RXIARG a;
+	REBCNT type = RL_GET_VALUE_RESOLVED(ser, index, &a);
+	if (type == RXT_DECIMAL || type == RXT_PERCENT) { *num = a.dec64; return TRUE; }
+	if (type == RXT_INTEGER) { *num = (REBDEC)a.int64; return TRUE; }
+	return FALSE;
+}
+
 // The optional flags of `arc` (see b2d_fetch_keyword)
 static const B2D_KEYWORD kw_arc_flag[] = {
 	{W_BLEND2D_ARG_SWEEP, 1},
@@ -159,6 +171,30 @@ REBOOL b2d_init_path_from_block(BLPathCore *path, REBSER *cmds, REBCNT index, co
 			}
 			break;
 
+		case W_BLEND2D_CMD_CONIC:
+		case W_BLEND2D_CMD_CONIC_BY:
+			// A conic is a quadratic whose middle point carries a weight - a
+			// rational quadratic, and Blend2D's own primitive for arcs since
+			// the `dev` branch: a weight of 1 is exactly `qcurve`, below 1
+			// pulls the curve towards the chord and above 1 towards the
+			// control point, and cos(angle / 2) draws a true circular arc of
+			// that angle. It is also what `shape-of` emits, so a path which
+			// holds conics round-trips through this dialect.
+			rel = (cmd == W_BLEND2D_CMD_CONIC_BY);
+			while (
+				RXT_PAIR == RL_GET_VALUE(cmds, index,     &arg[0]) &&
+				RXT_PAIR == RL_GET_VALUE(cmds, index + 1, &arg[1]) &&
+				number_at(cmds, index + 2, &doubles[0])
+			) {
+				index += 3;
+				CURRENT_POINT(rel);
+				bl_path_conic_to(path,
+					pos.x + ARG_X(0), pos.y + ARG_Y(0),
+					pos.x + ARG_X(1), pos.y + ARG_Y(1),
+					doubles[0]);
+			}
+			break;
+
 		case W_BLEND2D_CMD_QCURV:
 		case W_BLEND2D_CMD_QCURV_BY:
 			rel = (cmd == W_BLEND2D_CMD_QCURV_BY);
@@ -251,6 +287,13 @@ int BLPath_get_path(REBHOB *hob, REBCNT word, REBCNT *type, RXIARG *arg) {
 	case W_BLEND2D_ARG_CAPACITY:
 		*type = RXT_INTEGER;
 		arg->int64 = (i64)bl_path_get_byte_capacity(path);
+		break;
+	case W_BLEND2D_ARG_LENGTH:
+		// Measured on every read: a path can be read back but not changed
+		// through its handle, so there is nothing to invalidate a cache with,
+		// and a walk is a few dozen operations per segment.
+		*type = RXT_DECIMAL;
+		arg->dec64 = b2d_path_total_length(path);
 		break;
 	default:
 		return PE_BAD_SELECT;

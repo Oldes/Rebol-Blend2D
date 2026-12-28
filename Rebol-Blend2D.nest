@@ -108,12 +108,14 @@ r3-extension: [
 		%src/blend2d-command.c
 		%src/blend2d-command-draw.c
 		%src/blend2d-command-path.c
+		%src/blend2d-command-points.c
 		%src/blend2d-command-font.c
 		%src/blend2d-command-image.c
 		%src/blend2d-command-info.c
 		%src/blend2d-command-log.c
 		%src/blend2d-command-set-threads.c
 		%src/blend2d-command-spline.c
+		%src/blend2d-path-geometry.c
 		%src/blend2d-spline.cpp
 		;; A scratch pad for native experiments; enable it here and in the
 		;; `commands:` block of %src/blend2d.reb at the same time.

@@ -22,6 +22,12 @@ Rebol [
 ;; All points of a segment, its control points too, are relative to the same
 ;; point - the segment's start.
 
+;; A path keeps what it was given, resolved: `hline` and `vline` become line
+;; segments, the smooth and relative forms become explicit points, and an `arc`
+;; becomes conic segments, which is how Blend2D itself stores arcs. `shape-of`
+;; reads a path back as this dialect, so only `move`, `line`, `curve`,
+;; `qcurve`, `conic` and `close` ever come out of it.
+
 move: [
     "Move path pen to absolute position"
     position [pair! "X/Y coordinates"]
@@ -111,6 +117,18 @@ qcurv: [
 qcurv-by: [
     "Add one or more relative smooth quadratic Bézier segments"
     end-delta [pair! "Relative endpoint delta"]
+]
+conic: [
+    "Add one or more conic segments - a quadratic Bézier whose control point carries a weight"
+    control   [pair!   "Control point"]
+    end-point [pair!   "Endpoint coordinates"]
+    weight    [number! "1 is the plain quadratic of `qcurve`, less flattens the curve towards the chord, more pulls it towards the control point; the cosine of half an angle draws a true circular arc of that angle"]
+]
+conic-by: [
+    "Add one or more relative conic segments"
+    control   [pair!   "Relative control point"]
+    end-delta [pair!   "Relative endpoint delta"]
+    weight    [number! "As in `conic`"]
 ]
 spline: [
     "Add a smooth curve (an interpolating spline) through the points, from the current point when there is one"

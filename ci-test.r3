@@ -1963,4 +1963,265 @@ group "Premultiply"
 	is? i/1 10.20.30.255
 ]
 
+
+;;=============================================================================
+group "Reading a path back"
+;;=============================================================================
+
+;; Lengths are measured by quadrature, so they are compared with a tolerance -
+;; a generous one, because what is being checked is the geometry, not the last
+;; bit of a double.
+about?: func [
+	"Compares two numbers, allowing for a rounding error"
+	a [number!] b [number!]
+	/within eps [number!]
+][
+	eps: any [eps 1e-6]
+	any [
+		eps >= absolute a - b
+		ajoin ["got " a " instead of " b]
+	]
+]
+
+square:  path [move 0x0 line 10x0 10x10 0x10 close]
+strip:   path [move 0x0 line 30x0]
+halfpi:  path [move 0x100 arc 200x100 100 100 0 sweep]   ;; a semicircle, r = 100
+bare:    path []
+
+;;--- length ------------------------------------------------------------------
+
+--test-- "a closed square is its perimeter" [about? square/length 40.0]
+--test-- "an open polyline is its length"   [about? strip/length 30.0]
+--test-- "an arc is measured, not flattened" [
+	;; Blend2D builds arcs from conics, so this also checks that a rational
+	;; quadratic is evaluated as one.
+	about?/within halfpi/length pi * 100.0 1e-5
+]
+--test-- "an empty path has no length" [is? bare/length 0.0]
+--test-- "a path of one point has no length" [
+	;; NOTE: a paren at the head of a path is evaluated on its own and the
+	;; rest stays a refinement, so the handle has to be named first.
+	dot: path [move 5x5]
+	is? dot/length 0.0
+]
+--test-- "the gap between two figures has no length" [
+	two: path [move 0x0 line 10x0 move 100x0 line 110x0]
+	about? two/length 20.0
+]
+--rejects-- "path/length written" [square/length: 1]
+
+;;--- points-of ---------------------------------------------------------------
+
+--test-- "points-of gives two values per vertex" [
+	v: b2d/points-of square
+	all [vector? v  (length? v) == (2 * square/size)]
+]
+--test-- "points-of gives the coordinates as they were given" [
+	is? mold/flat b2d/points-of path [move 1x2 line 3x4] "#(float64! [1.0 2.0 3.0 4.0])"
+]
+--test-- "points-of keeps the control points" [
+	;; a cubic is three vertices: two controls and the end
+	is? (length? b2d/points-of path [move 0x0 curve 1x1 2x2 3x3]) 8
+]
+--test-- "points-of/keys drops them" [
+	is? mold/flat b2d/points-of/keys path [move 0x0 curve 1x1 2x2 3x3]
+		"#(float64! [0.0 0.0 3.0 3.0])"
+]
+--test-- "points-of of an empty path is an empty vector" [
+	all [vector? v: b2d/points-of bare  0 == length? v]
+]
+--test-- "the result feeds the dialect back" [
+	d: draw 16x16 compose [clear-all pen off fill 255.0.0 point-size 4 point (b2d/points-of/keys path [move 4x4 line 12x12])]
+	all [(px d 4 4) == 255.0.0  (px d 12 12) == 255.0.0  0 == pa d 4 12]
+]
+
+;;--- shape-of ----------------------------------------------------------------
+
+--test-- "shape-of returns the dialect which rebuilds the path" [
+	is? mold/flat b2d/shape-of square "[move 0x0 line 10x0 10x10 0x10 close]"
+]
+--test-- "consecutive segments of one kind share their command word" [
+	is? mold/flat b2d/shape-of path [move 0x0 curve 1x1 2x2 3x3 4x4 5x5 6x6]
+		"[move 0x0 curve 1x1 2x2 3x3 4x4 5x5 6x6]"
+]
+--test-- "every figure keeps its own move" [
+	is? mold/flat b2d/shape-of path [move 0x0 line 1x1 move 5x5 line 6x6]
+		"[move 0x0 line 1x1 move 5x5 line 6x6]"
+]
+--test-- "the smooth and relative forms come out resolved" [
+	is? mold/flat b2d/shape-of path [move 0x0 line-by 4x0 hline 10 vline 10]
+		"[move 0x0 line 4x0 10x0 10x10]"
+]
+--test-- "a quadratic comes out as qcurve" [
+	is? mold/flat b2d/shape-of path [move 0x0 qcurve 5x5 10x0] "[move 0x0 qcurve 5x5 10x0]"
+]
+--test-- "shape-of round-trips through path" [
+	a: path [move 0x0 line 10x0 curve 12x4 12x8 10x12 qcurve 4x14 0x12 close]
+	b: path b2d/shape-of a
+	all [(b2d/points-of a) == b2d/points-of b  (mold b2d/shape-of a) == mold b2d/shape-of b]
+]
+--test-- "an arc round-trips as conics" [
+	s: b2d/shape-of halfpi
+	again: path s
+	all [
+		find s 'conic
+		about?/within again/length halfpi/length 1e-6
+	]
+]
+--test-- "shape-of of an empty path is an empty block" [
+	all [block? s: b2d/shape-of bare  empty? s]
+]
+
+;;--- the conic path command ---------------------------------------------------
+
+--test-- "a conic of weight 1 is a qcurve" [
+	(b2d/points-of path [move 0x0 conic 50x50 100x0 1.0])
+	== b2d/points-of path [move 0x0 qcurve 50x50 100x0]
+]
+--test-- "but it is stored as a conic" [
+	is? mold/flat b2d/shape-of path [move 0x0 conic 50x50 100x0 1.0]
+		"[move 0x0 conic 50x50 100x0 1.0]"
+]
+--test-- "the weight changes the curve" [
+	flat:  path [move 0x0 conic 50x50 100x0 0.3]
+	round: path [move 0x0 conic 50x50 100x0 2.0]
+	flat/length < round/length
+]
+--test-- "several conics share one command word" [
+	is? mold/flat b2d/shape-of path [move 0x0 conic 1x1 2x0 0.5 3x1 4x0 0.5]
+		"[move 0x0 conic 1x1 2x0 0.5 3x1 4x0 0.5]"
+]
+--test-- "conic-by is relative to the segment's start" [
+	(b2d/points-of path [move 10x10 conic 15x15 20x10 0.5])
+	== b2d/points-of path [move 10x10 conic-by 5x5 10x0 0.5]
+]
+--test-- "a conic without its weight is skipped" [
+	;; the conic takes nothing, `line` is still evaluated
+	p: path [move 0x0 conic 50x50 100x0 line 7x7]
+	is? p/size 2
+]
+--test-- "cos of half the angle draws a true circular arc" [
+	;; a quarter circle of radius 100, as Blend2D itself builds one
+	q: path compose [move 100x0 conic 100x100 0x100 (cos pi / 4)]
+	about?/within q/length pi * 50.0 1e-6
+]
+
+;;--- point-at ----------------------------------------------------------------
+
+--test-- "point-at returns a position and a heading" [
+	all [
+		block? r: b2d/point-at square 0
+		2 == length? r
+		pair? r/1
+		decimal? r/2
+	]
+]
+--test-- "a distance is in user units" [
+	set [p a] b2d/point-at square 15
+	all [p == 10x5  (about? a 90.0)]
+]
+--test-- "a percent is a fraction of the length" [
+	set [p a] b2d/point-at square 50%
+	p == 10x10
+]
+--test-- "the heading at the start points along the first segment" [
+	set [p a] b2d/point-at square 0
+	all [p == 0x0  about? a 0.0]
+]
+--test-- "a closed figure wraps" [
+	all [
+		(first b2d/point-at square 45) == 5x0
+		(first b2d/point-at square -5) == 0x5
+		(first b2d/point-at square 125%) == 10x0
+	]
+]
+--test-- "anything else clamps" [
+	all [
+		(first b2d/point-at strip 100) == 30x0
+		(first b2d/point-at strip -100) == 0x0
+		(first b2d/point-at strip 500%) == 30x0
+	]
+]
+--test-- "two figures are one run, with no length between them" [
+	two: path [move 0x0 line 10x0 move 100x0 line 110x0]
+	all [
+		(first b2d/point-at two 5) == 5x0
+		(first b2d/point-at two 15) == 105x0
+		(first b2d/point-at two 100) == 110x0   ;; clamped, not wrapped
+	]
+]
+--test-- "a path of one point resolves every distance to it" [
+	set [p a] b2d/point-at path [move 5x5] 42
+	all [p == 5x5  a == 0.0]
+]
+--test-- "the midpoint of an arc is on it" [
+	;; whichever way the sweep goes, the far point is a radius from the centre
+	set [p a] b2d/point-at halfpi 50%
+	all [about?/within p/x 100.0 0.01  about?/within absolute p/y - 100.0 100.0 0.01]
+]
+--rejects-- "point-at of an empty path" [b2d/point-at bare 0]
+--rejects-- "point-at with a string"    [b2d/point-at square "x"]
+
+;;--- sample ------------------------------------------------------------------
+
+--test-- "sample returns three values per point" [
+	v: b2d/sample square 4
+	all [vector? v  12 == length? v]
+]
+--test-- "a closed figure is sampled without repeating the seam" [
+	v: b2d/sample square 4
+	all [
+		v/1 == 0.0  v/2 == 0.0
+		about? v/4 10.0   about? v/5 0.0
+		about? v/7 10.0   about? v/8 10.0
+		about? v/10 0.0   about? v/11 10.0
+	]
+]
+--test-- "an open path gets both of its ends" [
+	v: b2d/sample strip 4
+	all [about? v/1 0.0  about? v/4 10.0  about? v/7 20.0  about? v/10 30.0]
+]
+--test-- "one sample is the start" [
+	v: b2d/sample strip 1
+	all [3 == length? v  about? v/1 0.0]
+]
+--test-- "the headings are those of point-at" [
+	v: b2d/sample square 4
+	set [p a] b2d/point-at square 10
+	about? v/6 a
+]
+--test-- "sample/into fills a vector and hands it back" [
+	v: make vector! [float64! 12]
+	same? v b2d/sample/into square 4 v
+]
+--test-- "sample/into fills from the vector's index" [
+	v: make vector! [float64! 15]
+	b2d/sample/into square 4 at v 4
+	all [v/1 == 0.0  v/2 == 0.0  v/3 == 0.0  about? v/7 10.0]
+]
+--test-- "sample/into gives the same points as sample" [
+	v: make vector! [float64! 12]
+	b2d/sample/into square 4 v
+	v == b2d/sample square 4
+]
+--rejects-- "sample/into a target with no room"  [b2d/sample/into square 4 make vector! [float64! 11]]
+--rejects-- "sample/into a vector of the wrong type" [b2d/sample/into square 4 make vector! [int32! 12]]
+--rejects-- "sample of an empty path" [b2d/sample bare 4]
+--rejects-- "sample of no points"     [b2d/sample square 0]
+--rejects-- "sample of a negative count" [b2d/sample square -1]
+
+;;--- what is not a path -------------------------------------------------------
+
+foreach name [points-of shape-of] [
+	--rejects-- ajoin [name " of an image handle"] compose [(to path! reduce ['b2d name]) image 4x4]
+	--rejects-- ajoin [name " of a released path"] compose [
+		dead: path [move 0x0 line 1x1]
+		release dead
+		(to path! reduce ['b2d name]) dead
+	]
+]
+--rejects-- "point-at of an image handle" [b2d/point-at image 4x4 0]
+--rejects-- "sample of an image handle"   [b2d/sample image 4x4 2]
+
+
 summary

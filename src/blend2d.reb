@@ -91,6 +91,8 @@ words: [
 		qcurve-by
 		qcurv
 		qcurv-by
+		conic     ; a quadratic whose middle point carries a weight
+		conic-by
 		arc-by
 
 		polygon
@@ -252,6 +254,7 @@ handles: [
 		;NAME     GET       SET   DESCRIPTION
 		size      integer!  none  "Number of vertices"
 		capacity  integer!  none  "Bytes of vertex and control data which fit without reallocating"
+		length    decimal!  none  "Arc length of all figures together, measured on each read"
 	]
 	font-face: [
 		"Blend2D font face (BLFontFace)"
@@ -269,6 +272,7 @@ handles: [
 ;; ---------------------------------------------------------------------------
 ;; Commands.
 ;; The `_init` command is injected as the first one by the generator.
+;; The order fixes the command indexes, so new commands are APPENDED.
 commands: [
 	draw: [
 		{Draws scalable vector graphics to an image}
@@ -277,7 +281,7 @@ commands: [
 	]
 	path: [
 		{Prepares path object}
-		commands [block!] "Path dialect: move, line, curve, curv, qcurve, qcurv, arc, hline, vline, close"
+		commands [block!] "Path dialect: move, line, curve, curv, qcurve, qcurv, conic, arc, hline, vline, close"
 	]
 	font: [
 		{Prepares font handle}
@@ -322,6 +326,27 @@ commands: [
 	set-log-level: [
 		"Sets how the dialects report invalid commands. Returns the previous level."
 		level [integer!] "0 = silent (skipped), 1 = warning (printed and skipped), 2 = error (thrown), 3 = debug (as 2, and every command is traced)"
+	]
+	points-of: [
+		{Returns the vertices of a path as an #(f64!) vector of x/y pairs}
+		path [handle!] "Path made by `path`"
+		/keys "Only the points which lie on the curve, without the control points"
+	]
+	shape-of: [
+		{Returns the path dialect which rebuilds a path}
+		path [handle!] "Path made by `path`"
+	]
+	point-at: [
+		{Returns [position heading] at a distance along a path; the heading is in degrees}
+		path [handle!] "Path made by `path`"
+		at [number! percent!] "Distance in user units, or a fraction of the length"
+	]
+	sample: [
+		{Returns positions and headings along a path, evenly spaced by arc length, as x/y/angle triples}
+		path  [handle!]  "Path made by `path`"
+		count [integer!] "How many"
+		/into "Fills an existing vector from its index instead of making one"
+		 target [vector!] "#(f64!) with room for three values per sample"
 	]
 	;; A scratch pad for quick native experiments - not part of the module's
 	;; interface. Enable it here AND in the nest file (which leaves

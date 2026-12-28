@@ -988,7 +988,7 @@ Draws scalable vector graphics to an image
 
 #### `path` `:commands`
 Prepares path object
-* `commands` `[block!]` Path dialect: move, line, curve, curv, qcurve, qcurv, arc, hline, vline, close
+* `commands` `[block!]` Path dialect: move, line, curve, curv, qcurve, qcurv, conic, arc, hline, vline, close
 
 #### `font` `:file`
 Prepares font handle
@@ -1035,6 +1035,27 @@ Returns how the dialects report invalid commands (see `set-log-level`)
 Sets how the dialects report invalid commands. Returns the previous level.
 * `level` `[integer!]` 0 = silent (skipped), 1 = warning (printed and skipped), 2 = error (thrown), 3 = debug (as 2, and every command is traced)
 
+#### `points-of` `:path`
+Returns the vertices of a path as an #(f64!) vector of x/y pairs
+* `path` `[handle!]` Path made by `path`
+* `/keys` Only the points which lie on the curve, without the control points
+
+#### `shape-of` `:path`
+Returns the path dialect which rebuilds a path
+* `path` `[handle!]` Path made by `path`
+
+#### `point-at` `:path` `:at`
+Returns [position heading] at a distance along a path; the heading is in degrees
+* `path` `[handle!]` Path made by `path`
+* `at` `[number! percent!]` Distance in user units, or a fraction of the length
+
+#### `sample` `:path` `:count`
+Returns positions and headings along a path, evenly spaced by arc length, as x/y/angle triples
+* `path` `[handle!]` Path made by `path`
+* `count` `[integer!]` How many
+* `/into` Fills an existing vector from its index instead of making one
+* `target` `[vector!]` #(f64!) with room for three values per sample
+
 
 ## Used handles and its getters / setters
 
@@ -1055,6 +1076,7 @@ Sets how the dialects report invalid commands. Returns the previous level.
 ;Refinement       Gets                Sets                          Description
 /size             integer!            none                          "Number of vertices"
 /capacity         integer!            none                          "Bytes of vertex and control data which fit without reallocating"
+/length           decimal!            none                          "Arc length of all figures together, measured on each read"
 ```
 
 #### __FONT-FACE__ - Blend2D font face (BLFontFace)

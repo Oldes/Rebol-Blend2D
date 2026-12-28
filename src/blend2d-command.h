@@ -108,6 +108,10 @@ BLResult b2d_font_face_from_binary(BLFontFaceCore *face, REBSER *bin, REBCNT ind
 // `dialect` names it in the messages.
 REBOOL b2d_init_path_from_block(BLPathCore *path, REBSER *cmds, REBCNT index, const char *dialect);
 
+// blend2d-command-points.c - the arc length of every figure of a path added
+// up, which the BLPath handle reports as `length`.
+double b2d_path_total_length(BLPathCore *path);
+
 // blend2d-command-draw.c - resolves the first argument (an image! to draw
 // into, or a pair! - the size of a new one) and leaves it in frame slot 1,
 // which is what the command returns. NULL when the size is not usable.
