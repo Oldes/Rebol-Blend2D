@@ -1034,6 +1034,73 @@ examples: [
 		fill :texture 'flip-x-tile-y
 		fill-all
 	]
+
+	%conic [
+		;; a conic is a quadratic Bézier whose control point carries a weight:
+		;; 1 is the plain `qcurve`, less flattens the curve towards the chord,
+		;; more pulls it towards the control point
+		fill off line-width 6 line-cap 'round
+		pen 200.60.60  shape [move 40x300 conic 240x20 440x300 0.25]
+		pen 235.140.50 shape [move 40x300 conic 240x20 440x300 0.5]
+		pen 240.200.60 shape [move 40x300 conic 240x20 440x300 1.0]  ;; = qcurve
+		pen 120.200.90 shape [move 40x300 conic 240x20 440x300 2.0]
+		pen 60.120.220 shape [move 40x300 conic 240x20 440x300 4.0]
+		;; the chord and the control point they share
+		pen 0.0.0.100 line-width 2
+		line 40x300 240x20 440x300
+		pen off fill 0.0.200.200
+		point-size 16 point 40x300 240x20 440x300
+		;; the cosine of half the angle draws a true circular arc of that
+		;; angle - here four quarters, over a plain `circle` of the same size
+		pen 200.205.215 line-width 14 fill off
+		circle 240x400 60
+		pen 40.40.40 line-width 3
+		shape [
+			move 300x400
+			conic 300x460 240x460 0.7071068
+			conic 180x460 180x400 0.7071068
+			conic 180x340 240x340 0.7071068
+			conic 300x340 300x400 0.7071068
+			close
+		]
+	]
+
+	%path-points [
+		;; `points-of` gives every vertex a path holds, control points
+		;; included; `/keys` only the ones which lie on the curve
+		fill :grid10x10 fill-all
+		pen 200.60.60 line-width 3 line-cap 2
+		shape :knot-path
+		pen off
+		fill 0.0.200.120
+		point-size 5 point :all-points
+		fill 0.0.200.230
+		point-size 10 point :key-points
+		;; `length` is the arc length of all the path's figures
+		font :noto
+		fill 60.60.60
+		text 20x40 26 :length-text
+	]
+
+	%path-sample [
+		;; `sample` walks the path once and gives `count` positions and
+		;; headings, evenly spaced by arc length - so the darts are the same
+		;; distance apart along the curve and each one faces the way it goes
+		fill 250.248.244 fill-all
+		pen 200.194.186 line-width 4 line-cap 2
+		shape :track
+		fill 40.60.100 pen 255.255.255 line-width 2
+		stamps
+		;; `point-at` resolves a single position - here the half way mark
+		reset-matrix
+		translate :mid-point
+		rotate :mid-angle
+		pen off fill 230.60.60
+		box -3x-40 3x-8
+		circle 0x0 13
+		fill 255.255.255
+		circle 0x0 5
+	]
 ] ;examples
 
 precode: [
@@ -1066,6 +1133,40 @@ precode: [
 			line-by -231x167   ;; to bottom-left
 			line-by 88x-271    ;; back to top
 		]
+	]
+
+	%path-points [
+		;; a spline through five knots, kept as a path
+		knot-path: b2d/path [spline 40x400 140x180 240x300 340x100 440x240]
+		;; every vertex it holds, and only those which lie on the curve
+		all-points: b2d/points-of knot-path
+		key-points: b2d/points-of/keys knot-path
+		;; measured on each read - nothing is cached
+		length-text: reform ["length:" round/to knot-path/length 0.01]
+		;; and the dialect which rebuilds the path: the spline was solved into
+		;; cubics when it was added, so that is what comes back out
+		b2d/shape-of knot-path
+	]
+
+	%path-sample [
+		;; one open curve, and the dart to stamp along it
+		track: b2d/path [move 40x400 curve 140x80 340x440 440x120]
+		dart:  b2d/path [move -12x-8 curve -2x-3 -2x3 -12x8 line 15x0 close]
+		;; twelve positions and headings, evenly spaced by arc length
+		marks: b2d/sample track 12
+		stamps: make block! 100
+		repeat i 12 [
+			j: i * 3
+			append stamps compose [
+				reset-matrix
+				translate (as-pair marks/(j - 2) marks/(j - 1))
+				rotate (marks/:j)
+				shape :dart
+			]
+		]
+		;; `point-at` for a single place: half way along by arc length
+		set [mid-point mid-angle] b2d/point-at track 50%
+		reduce [mid-point mid-angle]
 	]
 ]
 

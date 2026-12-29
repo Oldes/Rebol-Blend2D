@@ -572,7 +572,7 @@ my-shape: b2d/path [
 ]
 ```
 ```rebol
-== #(handle! BLPath 0#c4025470 size: 7)
+== #(handle! BLPath 0#f2759110 size: 7)
 ```
 
 ```rebol
@@ -1404,6 +1404,128 @@ draw 480x480 [
 ]
 ```
 ![](assets/gen/img-pattern-flip-x-tile-y.png)
+
+
+### Conic
+```rebol
+draw 480x480 [
+    ;; a conic is a quadratic Bézier whose control point carries a weight:
+    ;; 1 is the plain `qcurve`, less flattens the curve towards the chord,
+    ;; more pulls it towards the control point
+    fill off line-width 6 line-cap 'round
+    pen 200.60.60  shape [move 40x300 conic 240x20 440x300 0.25]
+    pen 235.140.50 shape [move 40x300 conic 240x20 440x300 0.5]
+    pen 240.200.60 shape [move 40x300 conic 240x20 440x300 1.0]  ;; = qcurve
+    pen 120.200.90 shape [move 40x300 conic 240x20 440x300 2.0]
+    pen 60.120.220 shape [move 40x300 conic 240x20 440x300 4.0]
+    ;; the chord and the control point they share
+    pen 0.0.0.100 line-width 2
+    line 40x300 240x20 440x300
+    pen off fill 0.0.200.200
+    point-size 16 point 40x300 240x20 440x300
+    ;; the cosine of half the angle draws a true circular arc of that
+    ;; angle - here four quarters, over a plain `circle` of the same size
+    pen 200.205.215 line-width 14 fill off
+    circle 240x400 60
+    pen 40.40.40 line-width 3
+    shape [
+    	move 300x400
+    	conic 300x460 240x460 0.7071068
+    	conic 180x460 180x400 0.7071068
+    	conic 180x340 240x340 0.7071068
+    	conic 300x340 300x400 0.7071068
+    	close
+    ]
+]
+```
+![](assets/gen/conic.png)
+
+
+### Path points
+```rebol
+;; a spline through five knots, kept as a path
+knot-path: b2d/path [spline 40x400 140x180 240x300 340x100 440x240]
+;; every vertex it holds, and only those which lie on the curve
+all-points: b2d/points-of knot-path
+key-points: b2d/points-of/keys knot-path
+;; measured on each read - nothing is cached
+length-text: reform ["length:" round/to knot-path/length 0.01]
+;; and the dialect which rebuilds the path: the spline was solved into
+;; cubics when it was added, so that is what comes back out
+b2d/shape-of knot-path
+```
+```rebol
+== [move 40x400 curve 41.56652x389.3632 43.12754x378.7255 44.75518x368.0978 46.38282x357.4702 48.07668x346.8523 49.92706x336.2611 51.77744x325.67 53.7835x315.1049 56.06263x304.5977 58.34176x294.0905 60.89232x283.6392 63.87679x273.3102 66.86125x262.9812 70.2764x252.7689 74.36518x242.8252 76.40958x237.8533 78.62392x232.9502 81.05107x228.1536 83.47823x223.3569 86.11806x218.6656 89.02515x214.1437 91.93224x209.6218 95.10677x205.2668 98.61562x201.1941 102.1245x197.1214 105.9698x193.3255 110.2164x190.0293 112.3397x188.3811 114.5633x186.86 116.8892x185.5128 119.2151x184.1656 121.6441x182.992 124.1645x182.058 126.6849x181.124 129.2983x180.4303 131.9607x180.061 133.2919x179.8763 134.6346x179.7731 135.9785x179.7607 137.3224x179.7482 138.6672x179.8272 140x180 141.6653x180.2159 143.3106x180.5804 144.916x181.0729 146.5213x181.5655 148.0871x182.1839 149.6069x182.8982 152.6463x184.3269 155.5001x186.1321 158.1838x188.1512 160.8676x190.1703 163.3841x192.4067 165.7659x194.7744 168.1478x197.1422 170.3952x199.6432 172.5375x202.2298 174.6797x204.8163 176.7165x207.4893 178.6717x210.22 180.6269x212.9506 182.5003x215.7395 184.3113x218.5678 187.9333x224.2245 191.3069x230.0372 194.5583x235.9148 197.8096x241.7924 200.9359x247.7381 204.0595x253.6846 205.6213x256.6578 207.1826x259.6313 208.7626x262.5949 210.3427x265.5585 211.9411x268.5125 213.5844x271.4415 215.2276x274.3705 216.9148x277.2755 218.688x280.1277 220.4612x282.9799 222.3179x285.7829 224.3386x288.4655 225.3489x289.8067 226.401x291.1172 227.5136x292.3751 228.6262x293.6328 229.7988x294.8399 231.062x295.9462 231.6937x296.4994 232.3482x297.0269 233.031x297.5155 233.7138x298.0041 234.425x298.4544 235.1698x298.842 235.9147x299.2296 236.6942x299.5556 237.5056x299.7711 237.9114x299.8788 238.325x299.9583 238.7428x299.9998 239.1605x300.0413 239.5825x300.0439 240x300 240.2978x299.9687 240.5929x299.9138 240.8827x299.8386 241.1726x299.7635 241.4571x299.6684 241.7352x299.5576 242.2915x299.336 242.822x299.0526 243.3275x298.7316 244.3385x298.0896 245.2511x297.3017 246.0948x296.4518 246.9385x295.6018 247.7137x294.6855 248.4413x293.7343 249.1689x292.7831 249.8487x291.7958 250.4937x290.7867 251.7837x288.7686 252.9369x286.6653 254.0099x284.5239 255.083x282.3825 256.0743x280.2008 257.0128x277.9971 258.8896x273.5896 260.5585x269.096 262.1288x264.5703 263.6991x260.0446 265.1665x255.4837 266.5833x250.9076 268x246.3314 269.3649x241.7394 270.7092x237.1415 272.0536x232.5436 273.377x227.9396 274.702x223.3361 277.3522x214.1291 280.0091x204.9235 282.8198x195.7642 285.6304x186.6049 288.5902x177.4892 291.866x168.4858 293.5039x163.9841 295.2215x159.511 297.0477x155.0824 298.874x150.6537 300.8085x146.269 302.8914x141.9552 304.9744x137.6413 307.205x133.397 309.643x129.2734 312.0809x125.1497 314.725x121.1429 317.669x117.3639 319.141x115.4744 320.6887x113.643 322.3284x111.897 323.968x110.1511 325.6999x108.4897 327.5424x106.9592 329.3848x105.4287 331.3389x104.0279 333.4165x102.8361 335.4941x101.6442 337.6996x100.6671 340x100 341.8553x99.46198 343.7681x99.1244 345.6947x98.98336 347.6213x98.84232 349.5608x98.89517 351.4803x99.11326 353.3997x99.33134 355.2994x99.71394 357.1608x100.2306 359.0222x100.7473 360.8457x101.3979 362.6224x102.1562 366.1759x103.6728 369.5399x105.6157 372.7036x107.8336 375.8672x110.0514 378.8328x112.5459 381.6187x115.2228 384.4045x117.8998 387.0114x120.7605 389.4642x123.7457 391.917x126.7309 394.2159x129.8412 396.3853x133.0382 400.7242x139.4322 404.548x146.1663 408.0219x153.0686 411.4957x159.9709 414.6188x167.0462 417.5173x174.2091 420.4157x181.3721 423.0889x188.6247 425.6349x195.9204 428.1811x203.216 430.5996x210.5556 432.9699x217.9102 435.3401x225.2649 437.6618x232.6351 440x240]
+```
+
+```rebol
+draw 480x480 [
+    ;; `points-of` gives every vertex a path holds, control points
+    ;; included; `/keys` only the ones which lie on the curve
+    fill :grid10x10 fill-all
+    pen 200.60.60 line-width 3 line-cap 2
+    shape :knot-path
+    pen off
+    fill 0.0.200.120
+    point-size 5 point :all-points
+    fill 0.0.200.230
+    point-size 10 point :key-points
+    ;; `length` is the arc length of all the path's figures
+    font :noto
+    fill 60.60.60
+    text 20x40 26 :length-text
+]
+```
+![](assets/gen/path-points.png)
+
+
+### Path sample
+```rebol
+;; one open curve, and the dart to stamp along it
+track: b2d/path [move 40x400 curve 140x80 340x440 440x120]
+dart:  b2d/path [move -12x-8 curve -2x-3 -2x3 -12x8 line 15x0 close]
+;; twelve positions and headings, evenly spaced by arc length
+marks: b2d/sample track 12
+stamps: make block! 100
+repeat i 12 [
+    j: i * 3
+    append stamps compose [
+        reset-matrix
+        translate (as-pair marks/(j - 2) marks/(j - 1))
+        rotate (marks/:j)
+        shape :dart
+    ]
+]
+;; `point-at` for a single place: half way along by arc length
+set [mid-point mid-angle] b2d/point-at track 50%
+reduce [mid-point mid-angle]
+```
+```rebol
+== [240x260 7.59464336859144]
+```
+
+```rebol
+draw 480x480 [
+    ;; `sample` walks the path once and gives `count` positions and
+    ;; headings, evenly spaced by arc length - so the darts are the same
+    ;; distance apart along the curve and each one faces the way it goes
+    fill 250.248.244 fill-all
+    pen 200.194.186 line-width 4 line-cap 2
+    shape :track
+    fill 40.60.100 pen 255.255.255 line-width 2
+    stamps
+    ;; `point-at` resolves a single position - here the half way mark
+    reset-matrix
+    translate :mid-point
+    rotate :mid-angle
+    pen off fill 230.60.60
+    box -3x-40 3x-8
+    circle 0x0 13
+    fill 255.255.255
+    circle 0x0 5
+]
+```
+![](assets/gen/path-sample.png)
 
 * * * *
 This file was generated using [examples.r3](examples.r3) script.
