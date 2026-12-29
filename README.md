@@ -754,6 +754,8 @@ The smooth curves (curv, qcurv) take their first control point from the previous
 
 The -by commands are relative to the current point: the end of the previous segment (after `close`, the start of the subpath; in an empty path, 0x0). All points of a segment, its control points too, are relative to the same point - the segment's start.
 
+A path keeps what it was given, resolved: `hline` and `vline` become line segments, the smooth and relative forms become explicit points, and an `arc` becomes conic segments, which is how Blend2D itself stores arcs. `shape-of` reads a path back as this dialect, so only `move`, `line`, `curve`, `qcurve`, `conic` and `close` ever come out of it.
+
 ### `move`
 
 Move path pen to absolute position
@@ -952,6 +954,30 @@ qcurv-by end-delta
 
 * `end-delta` `pair!` Relative endpoint delta
 
+### `conic`
+
+Add one or more conic segments - a quadratic Bézier whose control point carries a weight
+
+```rebol
+conic control end-point weight
+```
+
+* `control` `pair!` Control point
+* `end-point` `pair!` Endpoint coordinates
+* `weight` `number!` 1 is the plain quadratic of `qcurve`, less flattens the curve towards the chord, more pulls it towards the control point; the cosine of half an angle draws a true circular arc of that angle
+
+### `conic-by`
+
+Add one or more relative conic segments
+
+```rebol
+conic-by control end-delta weight
+```
+
+* `control` `pair!` Relative control point
+* `end-delta` `pair!` Relative endpoint delta
+* `weight` `number!` As in `conic`
+
 ### `spline`
 
 Add a smooth curve (an interpolating spline) through the points, from the current point when there is one
@@ -1055,6 +1081,25 @@ Returns positions and headings along a path, evenly spaced by arc length, as x/y
 * `count` `[integer!]` How many
 * `/into` Fills an existing vector from its index instead of making one
 * `target` `[vector!]` #(f64!) with room for three values per sample
+
+#### `text-path` `:font` `:size` `:text`
+Returns the outlines of a text as a path, with the baseline origin at 0x0
+* `font` `[handle!]` Font face made by `font`
+* `size` `[number!]` Font size
+* `text` `[string!]` The text, from its position
+* `/glyphs` A block of [path! pair!] couples instead: each glyph at its own origin, with its place on the baseline
+
+#### `text-advance` `:font` `:size` `:text`
+Returns how far the baseline advances over a text, as a pair
+* `font` `[handle!]` Font face made by `font`
+* `size` `[number!]` Font size
+* `text` `[string!]` The text, from its position
+
+#### `size-text` `:font` `:size` `:text`
+Returns the size one line of a text needs: its advance, by the font's line height
+* `font` `[handle!]` Font face made by `font`
+* `size` `[number!]` Font size
+* `text` `[string!]` The text, from its position
 
 
 ## Used handles and its getters / setters

@@ -1,7 +1,7 @@
 REBOL [
 	Title:   "Rebol Blend2D Extension"
 	Name:    blend2d
-	Version: 0.21.4.1
+	Version: 0.22.0.1
 	Needs:   3.22.5
 	Author:  @Oldes
 	License: Apache-2.0
@@ -347,6 +347,25 @@ commands: [
 		count [integer!] "How many"
 		/into "Fills an existing vector from its index instead of making one"
 		 target [vector!] "#(f64!) with room for three values per sample"
+	]
+	text-path: [
+		{Returns the outlines of a text as a path, with the baseline origin at 0x0}
+		font [handle!] "Font face made by `font`"
+		size [number!] "Font size"
+		text [string!] "The text, from its position"
+		/glyphs "A block of [path! pair!] couples instead: each glyph at its own origin, with its place on the baseline"
+	]
+	text-advance: [
+		{Returns how far the baseline advances over a text, as a pair}
+		font [handle!] "Font face made by `font`"
+		size [number!] "Font size"
+		text [string!] "The text, from its position"
+	]
+	size-text: [
+		{Returns the size one line of a text needs: its advance, by the font's line height}
+		font [handle!] "Font face made by `font`"
+		size [number!] "Font size"
+		text [string!] "The text, from its position"
 	]
 	;; A scratch pad for quick native experiments - not part of the module's
 	;; interface. Enable it here AND in the nest file (which leaves

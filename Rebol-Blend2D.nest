@@ -11,7 +11,7 @@ github: @blend2d /dev
 ;github: blend2d/blend2d-samples
 github: @splines ;original: aurimasg/splines
 
-version: 0.22.0 ;; clang allows only x.y.z version naming!
+version: 0.22.0;1 ;; clang allows only x.y.z version naming!
 
 compiler: gcc
 needs:    cmake
