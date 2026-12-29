@@ -13,12 +13,12 @@ github: @splines ;original: aurimasg/splines
 
 version: 0.22.0;1 ;; clang allows only x.y.z version naming!
 
-compiler: gcc
+compiler: clang
 needs:    cmake
 
 #if Windows? [ define: TO_WINDOWS define: _CRT_SECURE_NO_WARNINGS upx: on needs: msbuild]
 #if macOS?   [ define: TO_OSX     define: HAS_BOOL]
-#if Linux?   [ define: TO_LINUX ]
+#if Linux?   [ define: TO_LINUX compiler: gcc]
 
 #if macOS? [
 	sign: on
