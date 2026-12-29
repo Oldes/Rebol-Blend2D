@@ -36,6 +36,12 @@ jobs:
     - name: Install Siskin Builder
       uses: oldes/install-siskin@latest
 
+    - name: Install Siskin Builder (x86)
+      uses: oldes/install-siskin@latest
+      with:
+        arch: x86
+        name: siskin-x86
+
     - name: Set Siskin locations
       shell: bash
       run: |
@@ -52,17 +58,30 @@ jobs:
         path: ${{ env.SISKIN_INSTALL }}
         key: blend2d-${{ runner.os }}-${{ github.job }}-${{ hashFiles('Rebol-Blend2D.nest') }}
 
+    - name: "[BUILD] Static Blend2D library x86"
+      if: steps.blend2d.outputs.cache-hit != 'true'
+      run: ./siskin Rebol-Blend2D.nest cmake-blend2d-x86
+
     - name: "[BUILD] Static Blend2D library x64"
       if: steps.blend2d.outputs.cache-hit != 'true'
       run: ./siskin Rebol-Blend2D.nest cmake-blend2d-x64
 
+    - name: "[BUILD] Rebol Blend2D extension x86"
+      run: ./siskin Rebol-Blend2D.nest -o build/ --msvc blend2d-windows-x86.rebx
+
     - name: "[BUILD] Rebol Blend2D extension x64"
       run: ./siskin Rebol-Blend2D.nest -o build/ --msvc blend2d-windows-x64.rebx
 
-    - name: "[TEST] ci-test.r3"
+    - name: "[TEST] ci-test.r3 (x86)"
+      run: ./siskin-x86 --script ci-test.r3
+
+    - name: "[TEST] test/examples.r3 (x86)"
+      run: ./siskin-x86 --script test/examples.r3
+
+    - name: "[TEST] ci-test.r3 (x64)"
       run: ./siskin --script ci-test.r3
 
-    - name: "[TEST] test/examples.r3"
+    - name: "[TEST] test/examples.r3 (x64)"
       run: ./siskin --script test/examples.r3
 
     - uses: actions/upload-artifact@v6

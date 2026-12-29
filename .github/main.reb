@@ -9,7 +9,7 @@ on: [
 	push pull_request [branches: [main]]
 ]
 jobs: [
-	windows [x86 x64]
+	windows [arch: [x86 x64]]
 	linux   []
 	macos   [arch: [x64 arm64] if-rule: manual]
 ]
