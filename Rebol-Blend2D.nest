@@ -176,7 +176,11 @@ cmake-spec: [
 		"$CMAKE_ARCH"
 	]
 	;; Blend2D refuses to compile with some (broken) MSVC versions, so using Clang toolset
-	#if Windows? [ set-env CMAKE_COMMON: "$CMAKE_COMMON -T ClangCL" ]
+	#if Windows? [
+		set-env CMAKE_COMMON: "$CMAKE_COMMON -T ClangCL"
+		set-env CFLAGS:   "-U_MSC_BUILD"
+		set-env CXXFLAGS: "-U_MSC_BUILD"
+	]
 ]
 
 eggs: only [
