@@ -9,7 +9,7 @@ on: [
 	push pull_request [branches: [main]]
 ]
 jobs: [
-	windows []
+	windows [x86 x64]
 	linux   []
 	macos   [arch: [x64 arm64] if-rule: manual]
 ]
@@ -21,5 +21,5 @@ steps: [
 		%ci-test.r3
 		%test/examples.r3
 	]
-	upload %*.rebx*
+	upload %*.rebx@GZ@
 ]
