@@ -45,7 +45,7 @@ jobs:
       run: ./siskin Rebol-Blend2D.nest cmake-blend2d-x64
 
     - name: "[BUILD] Rebol Blend2D extension x64"
-      run: ./siskin Rebol-Blend2D.nest -o build/ blend2d-windows-x64.rebx
+      run: ./siskin Rebol-Blend2D.nest -o build/ --msvc blend2d-windows-x64.rebx
 
     - name: "[TEST] ci-test.r3"
       run: ./siskin --script ci-test.r3

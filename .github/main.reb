@@ -9,7 +9,7 @@ on: [
 	push pull_request [branches: [main]]
 ]
 jobs: [
-	windows [flags: ""] ;; empty flags not to use the default --msvc
+	windows []
 	linux   []
 	macos   [arch: [x64 arm64] if-rule: manual]
 ]
