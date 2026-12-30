@@ -45,7 +45,12 @@ target-x64: [
 	#if Windows? [ defines: [ TO_WIN32_X64 _WIN32 ] ]
 	#if Linux?   [ defines: [ TO_LINUX_X64        ] ]
 	#if macOS?   [ defines: [ TO_OSX_X64          ] flags: ["-arch x86_64"] ]
-	#if Windows? [ set CMAKE_ARCH: "-A x64" ]
+	#if Windows? [
+		;; Blend2D refuses to compile with some (broken) MSVC versions, so using Clang toolset
+		set CMAKE_ARCH: "-A x64 -T ClangCL"
+		set-env CFLAGS:   "-U_MSC_BUILD"
+		set-env CXXFLAGS: "-U_MSC_BUILD"
+	]
 	#if Posix?   [ set CMAKE_ARCH: ""]
 	#if macOS?   [
 		set CMAKE_ARCH: [
@@ -174,12 +179,6 @@ cmake-spec: [
 		"-DCMAKE_POSITION_INDEPENDENT_CODE=ON"
 		"-DBLEND2D_STATIC=ON"
 		"$CMAKE_ARCH"
-	]
-	;; Blend2D refuses to compile with some (broken) MSVC versions, so using Clang toolset
-	#if Windows? [
-		set-env CMAKE_COMMON: "$CMAKE_COMMON -T ClangCL"
-		set-env CFLAGS:   "-U_MSC_BUILD"
-		set-env CXXFLAGS: "-U_MSC_BUILD"
 	]
 ]
 
